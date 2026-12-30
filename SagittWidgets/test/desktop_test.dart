@@ -170,6 +170,14 @@ void main() {
       expect(find.text('body a'), findsNothing);
     });
 
+    testWidgets('switches have names for screen readers', (tester) async {
+      await show(tester);
+      await open(tester, panelWidgets);
+      expect(find.bySemanticsLabel('Show Module a'), findsOneWidget);
+      await open(tester, panelGeneral);
+      expect(find.bySemanticsLabel('Neutral mode'), findsWidgets);
+    });
+
     testWidgets('says when there is no room and changes nothing', (tester) async {
       layout.add(layout.modules[1]);
       await show(tester);
@@ -223,7 +231,7 @@ void main() {
       await open(tester, panelWidgets);
       await tester.tap(find.text('STOP'));
       await tester.pump();
-      expect(host.store.stoppedOn(DateTime.now()), isTrue);
+      expect(host.store.quietAfterStop(DateTime.now()), isTrue);
       expect(find.text('STOPPED'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
     });

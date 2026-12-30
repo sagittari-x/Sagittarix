@@ -73,7 +73,7 @@ void main() {
     await tester.pump();
     expect((eco.panics, told), (1, 1));
     expect(host.summoned.value, isNull);
-    expect(host.store.stoppedOn(DateTime.now()), isTrue);
+    expect(host.store.quietAfterStop(DateTime.now()), isTrue);
     expect(find.text('STOPPED'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('STOP'), findsOneWidget);

@@ -262,3 +262,32 @@ String hhmm(DateTime t) {
   final l = t.toLocal();
   return '${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}';
 }
+
+/// The one short thing a widget says loudest; shrinks to fit its width.
+class BigLine extends StatelessWidget {
+  const BigLine(this.text, {super.key, required this.neutral, this.color, this.size = 26});
+
+  final String text;
+  final bool neutral;
+
+  /// Instead of the glowing accent.
+  final Color? color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(fontSize: size, fontWeight: FontWeight.w900, height: 1.15);
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: neutral
+          ? Text(text, style: style)
+          : color == null
+          ? NeonTitle(text, style: style)
+          : Text(text, style: style.copyWith(color: color)),
+    );
+  }
+}
+
+String mmss(int seconds) =>
+    '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';

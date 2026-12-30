@@ -50,7 +50,7 @@ class WidgetsHost {
 
   /// No calls now: neutral, hidden, stopped today, away or in full screen.
   bool get quiet =>
-      neutral || hidden.value || store.stoppedOn(clock()) || _busy();
+      neutral || hidden.value || store.quietAfterStop(clock()) || _busy();
 
   Future<void> stop() async {
     _stopped.fire();

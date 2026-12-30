@@ -1,16 +1,28 @@
 // Every module there is. A new one needs its own file and a line here.
 import '../grid.dart';
 import '../layout_store.dart';
+import 'denial.dart';
 import 'dom_link.dart';
+import 'edge.dart';
+import 'inspection.dart';
+import 'mantra.dart';
 import 'module.dart';
 import 'panic.dart';
+import 'permission.dart';
 import 'phrase.dart';
 import 'progress.dart';
 import 'slideshow.dart';
+import 'spiral.dart';
 import 'tasks.dart';
 import 'timer.dart';
 
 final allModules = <WidgetModule>[
+  edgeModule,
+  permissionModule,
+  denialModule,
+  inspectionModule,
+  mantraModule,
+  spiralModule,
   phraseModule,
   progressModule,
   tasksModule,

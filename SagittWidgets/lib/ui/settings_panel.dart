@@ -217,9 +217,13 @@ class _WidgetsState extends State<_Widgets> {
                 ),
                 MutedText('${m.cols}×${m.rows}', size: 12),
                 const SizedBox(width: 8),
-                Switch(
-                  value: widget.layout.isAdded(m.id),
-                  onChanged: (on) => _toggle(m, on),
+                Semantics(
+                  container: true,
+                  label: 'Show ${m.nameIn(neutral: widget.host.neutral)}',
+                  child: Switch(
+                    value: widget.layout.isAdded(m.id),
+                    onChanged: (on) => _toggle(m, on),
+                  ),
                 ),
               ],
             ),
@@ -414,7 +418,7 @@ class _GeneralState extends State<_General> {
             ],
           ),
         ),
-        control,
+        Semantics(container: true, label: label, child: control),
       ],
     ),
   );

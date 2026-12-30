@@ -94,10 +94,12 @@ class LayoutStore extends ChangeNotifier {
   Future<void> setHideKey(SavedHotKey k) =>
       _put('hide_key', {'usage': k.usage, 'modifiers': k.modifiers});
 
-  /// STOP keeps the modules from calling the user for the rest of that day.
-  bool stoppedOn(DateTime now) {
+  /// STOP keeps the modules from calling the user for the rest of that day,
+  /// and for twelve hours at least: midnight may be minutes away.
+  bool quietAfterStop(DateTime now) {
     final at = DateTime.tryParse('${_doc['stopped_at']}')?.toLocal();
-    return at != null && DateUtils.isSameDay(at, now);
+    return at != null &&
+        (DateUtils.isSameDay(at, now) || now.difference(at).inHours < 12);
   }
 
   Future<void> setStoppedAt(DateTime at) =>

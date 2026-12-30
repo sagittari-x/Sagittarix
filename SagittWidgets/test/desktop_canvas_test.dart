@@ -115,6 +115,6 @@ void main() {
     await tester.pump();
     expect(find.text('STOP'), findsNothing);
     expect(regions.last, hasLength(6));
-    expect(host.store.stoppedOn(DateTime.now()), isFalse);
+    expect(host.store.quietAfterStop(DateTime.now()), isFalse);
   });
 }

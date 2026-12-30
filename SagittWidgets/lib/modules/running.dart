@@ -52,3 +52,23 @@ abstract class RunningState<T extends ModuleView> extends State<T> {
     });
   }
 }
+
+/// Rebuilds every so often, for widgets that show the clock or the date.
+mixin Ticking<T extends StatefulWidget> on State<T> {
+  Duration get every;
+  void onTick() => setState(() {});
+
+  late final Timer _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(every, (_) => onTick());
+  }
+
+  @override
+  void dispose() {
+    _ticker.cancel();
+    super.dispose();
+  }
+}

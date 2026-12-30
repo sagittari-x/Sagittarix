@@ -41,7 +41,7 @@ i jedna lokalna baza danych. Wszystko zostaje na Twoich urządzeniach.
 | 🐶 | **sagitt.puppy** | [`SagittPuppy/`](SagittPuppy) | Trener zadań, postępów i treningu z XP, trofeami i sterowaniem zabawkami | Windows, Android, web | działa |
 | 🐱 | **sagitt.kitty** | [`SagittKitty/`](SagittKitty) | Ten sam silnik w wersji dla kobiet, z własną treścią | Windows, Android, web | działa |
 | ⛓️ | **Sagitt.Dom** | [`SagittDom/`](SagittDom) | Aplikacja Doma: podgląd i kontrola huba suba w sieci lokalnej | Android, Windows | działa (do testu na urządzeniach) |
-| 🪟 | **SagittWidgets** | [`SagittWidgets/`](SagittWidgets) | Widgety Sagittarix na pulpicie: fraza z rerollem, postęp, zadania, link Doma, slajdy, panic, timer; przyciągane do siatki ikon | Windows | działa (do testu ręcznego) |
+| 🪟 | **SagittWidgets** | [`SagittWidgets/`](SagittWidgets) | Widgety Sagittarix na pulpicie jako moduły dodawane w panelu opcji: Edge, Permission, Denial, Inspection, Mantra, Spiral, fraza, postęp, zadania, link Doma, slajdy, Stop, timer; przyciągane do siatki ikon | Windows | działa (do testu ręcznego) |
 | 🔎 | **SagittBrowser** | [`SagittBrowser/`](SagittBrowser) | Przeglądarka serwisów booru z folderami, obserwowanymi tagami i synchronizacją | Windows, Android, web | działa |
 | 💜 | **Sagitt.Velvet** | [`SagittVelvet/`](SagittVelvet) | Portal niezobowiązujących, dyskretnych znajomości | web, Android | makieta na danych demo |
 | 🧩 | **sagittarix_core** | [`sagittarix_core/`](sagittarix_core) | Wspólny pakiet: baza, motyw, synchronizacja, zabawki | — | biblioteka |

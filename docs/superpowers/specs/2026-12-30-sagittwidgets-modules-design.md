@@ -1,6 +1,6 @@
 # SagittWidgets: baza, moduły i panel opcji — projekt
 
-Data: 2026-12-30 · Status: do akceptacji · Rozszerza: `2026-11-25-sagittwidgets-design.md`
+Data: 2026-12-30 · Status: zaakceptowany 2026-12-30 · Rozszerza: `2026-11-25-sagittwidgets-design.md`
 
 ## Po co
 
@@ -22,7 +22,7 @@ Autor chce skupić się na widgetach: aplikacja ma być tylko bazą, a każdy wi
 
 ## Czego nie wolno zepsuć
 
-- Obecny układ po aktualizacji zostaje. **Uwaga:** wersja 1.0.0 zapisuje układ dopiero po pierwszym przeciągnięciu, więc istniejąca instalacja może nie mieć żadnego zapisu (tak jest na komputerze autora). Taka instalacja dostaje siedem obecnych widgetów, a nie pusty pulpit.
+- Obecny układ po aktualizacji zostaje. **Uwaga:** wersja 1.0.0 zapisuje układ dopiero po pierwszym przeciągnięciu, więc istniejąca instalacja może nie mieć żadnego zapisu. Taka instalacja dostaje siedem obecnych widgetów, a nie pusty pulpit.
 - Widget nadal niczego nie zapisuje w danych innych aplikacji.
 - STOP zawsze wygrywa i nigdy nic nie kosztuje.
 - W trybie neutralnym nie ma dosadnych treści.
@@ -84,13 +84,14 @@ Szkic układu zatwierdzany razem z tym dokumentem; wygląd jak w innych aplikacj
 
 - Teksty wbudowane są po angielsku, dosadne, w tonie właściciela. Własne listy edytuje się w panelu.
 - Tryb neutralny: nazwy i treści zakryte, Inspection milczy.
+- Wezwanie Inspection pokazuje się nad innymi oknami, ale nie zabiera klawiatury. Na początku widać tylko „You're being called”; polecenie pojawia się po `Report`.
 - Inspection milczy także przy pełnym ekranie i ukrytych widgetach. Przegapione wtedy wezwania się nie liczą.
 - Ukrycie widgetów wstrzymuje Edge, Mantrę i Spiral.
 - Przy wyłączonych animacjach spirala stoi, a zdania nadal się zmieniają.
 
 ### STOP
 
-Zatrzymuje na miejscu Edge, Mantrę i Spiral, wycisza Inspection do końca dnia i wysyła `panic` do Puppy/Kitty, gdy jest skąd. Działa z widgetu, menu i panelu. Niczego nie zeruje i nie zalicza jako porażki.
+Zatrzymuje na miejscu Edge, Mantrę i Spiral, wycisza Inspection do końca dnia (i co najmniej na 12 godzin, bo północ bywa za chwilę) i wysyła `panic` do Puppy/Kitty, gdy jest skąd. Działa z widgetu, menu i panelu. Niczego nie zeruje i nie zalicza jako porażki.
 
 ## Zostawione budowniczemu
 

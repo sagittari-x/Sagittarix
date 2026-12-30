@@ -1,0 +1,8 @@
+# Only the two packages the web build needs (server/ too: a dev dependency).
+*
+!sagittarix_core/
+!SagittVelvet/
+**/build/
+**/.dart_tool/
+SagittVelvet/android/
+SagittVelvet/windows/

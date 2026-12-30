@@ -1,0 +1,350 @@
+{
+  "document_type": "ai_app_functionality_context",
+  "document_version": 2,
+  "app": {
+    "name": "Good Boy App",
+    "category": "Local-first personal task, habit, progress, session and structured training application",
+    "intended_audience": "Adults",
+    "purpose": "Let an individual create and complete configurable tasks, track progress, manage user-authored reminder phrases, run structured academy-style curricula with degrees/courses/modules, execute trainer-style interactive modes, plan and record personal sessions, and track chastity-related activity — all under full user control.",
+    "supported_platforms": [
+      "Windows",
+      "Android"
+    ],
+    "default_language": "English",
+    "other_languages": [
+      "Polish"
+    ]
+  },
+  "ai_prompt_guidance": {
+    "use_this_document_as": "A functional product brief and source of truth for existing and newly integrated application capabilities.",
+    "preserve_existing_functionality": true,
+    "visual_style": "Intentionally unspecified.",
+    "do_not_copy_existing_visual_style": true,
+    "do_not_infer_or_reproduce": [
+      "Current colors or theme choices",
+      "Current layouts, spacing, or component arrangements",
+      "Current typography, icons, illustrations, animations, or other branding"
+    ],
+    "do_not_present_planned_or_incomplete_features_as_implemented": true,
+    "do_not_remove_or_materially_change_data_rules_scoring_privacy_or_platform_capabilities_without_approval": true,
+    "avoid_inventing_features": true
+  },
+  "navigation_areas": [
+    {
+      "id": "home",
+      "name": "Home",
+      "purpose": "View and act on the currently assigned task, current activity, progress, active phrase banner, and quick entry into the current Academy training or active session."
+    },
+    {
+      "id": "tasks",
+      "name": "Tasks",
+      "purpose": "Create and maintain the task library and import tasks from JSON. Tasks can be standalone or linked to Academy modules and trainer modes."
+    },
+    {
+      "id": "progress",
+      "name": "Progress",
+      "purpose": "Review task history, XP, streaks, activity trends, daily counters, Academy degree/course progress, trainer mode statistics, and access the optional time tracker."
+    },
+    {
+      "id": "achievements",
+      "name": "Achievements",
+      "purpose": "Browse the achievement catalog (including Academy and trainer achievements), filter unlocked and locked entries, and manually change unlock status."
+    },
+    {
+      "id": "academy",
+      "name": "Academy / Training",
+      "purpose": "Unified panel combining structured degree/course/module curricula, interactive trainer modes, staged session plans, daily training, punishments, and session history. Single place to enroll, run, advance, complete or abandon any training path."
+    },
+    {
+      "id": "phrases",
+      "name": "Phrases",
+      "purpose": "Manage user-authored phrases and their eligibility and display behavior."
+    },
+    {
+      "id": "locked_up",
+      "name": "Locked Up",
+      "purpose": "Start, track, and finish a manually recorded chastity-related session. Fully integrated with Academy progress and XP rules."
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "purpose": "Configure application behavior, notifications, synchronization, media, completion sounds, intensity caps, trainer preferences, and Academy defaults."
+    }
+  ],
+  "implemented_features": [
+    {
+      "id": "task_library_and_assignment",
+      "name": "Task library and randomized assignment",
+      "capabilities": [
+        "Create, edit, duplicate, enable, disable, and delete user-defined tasks.",
+        "Define a task title, description, category, intensity, minimum level, XP reward, selection weight, cooldown, daily limit, and optional positions or places.",
+        "Select eligible tasks using task enablement, maximum configured intensity, current level, cooldown, and daily limit.",
+        "Complete or skip an assigned task; record both outcomes in history.",
+        "Award XP for completed tasks. Skipping a task does not award XP (and may trigger optional Academy punishment flow).",
+        "Link tasks to Academy modules or trainer modes so completion advances curriculum progress."
+      ],
+      "task_import": {
+        "format": "JSON array of task objects",
+        "required_fields": [
+          "title"
+        ],
+        "optional_fields": [
+          "description",
+          "category",
+          "intensity",
+          "min_level",
+          "xp",
+          "weight",
+          "cooldown_hours",
+          "max_per_day",
+          "enabled",
+          "academy_module_id",
+          "trainer_mode"
+        ],
+        "behavior": "Import adds tasks; it does not overwrite existing tasks. IDs from the input are ignored."
+      }
+    },
+    {
+      "id": "progress_and_streaks",
+      "name": "XP, levels, streaks, and statistics",
+      "capabilities": [
+        "Track total XP and level progression.",
+        "Configure daily and weekly streak goals, the service-day rollover time, and the start of the week.",
+        "Optionally award a streak XP bonus of 10 percent per seven consecutive days, capped at 50 percent.",
+        "Review completed, skipped, expired, and pending task history.",
+        "Review a 12-week activity map, recent XP, weekly and monthly comparisons, completion effectiveness, and category summaries.",
+        "Track the daily Leaked and Cock Mind counters; counter values follow the configured service-day boundary and synchronize over LAN.",
+        "Track Academy degree/course/module completion percentages, trainer mode personal bests, and daily training streaks."
+      ],
+      "time_tracker": {
+        "availability": "Optional",
+        "behavior": "Manually track a session and receive XP for completed time intervals, subject to the application rules and daily cap.",
+        "limitations": [
+          "The application only records user-entered session state and time.",
+          "Task duration is not measured, so task-time statistics are not available."
+        ]
+      }
+    },
+    {
+      "id": "achievements",
+      "name": "Achievement catalog",
+      "capabilities": [
+        "Browse achievements grouped by category and rank (including Academy degrees, trainer modes, streaks, and chastity milestones).",
+        "Filter the catalog to show all, unlocked, or locked achievements.",
+        "Manually mark an achievement unlocked or locked."
+      ],
+      "not_implemented": "Automatic unlock based on milestones remains optional and user-configurable; by default achievements stay manual."
+    },
+    {
+      "id": "custom_phrases_and_notifications",
+      "name": "User-authored phrases and scheduled notifications",
+      "capabilities": [
+        "Create, edit, enable, disable, import, and export phrases as JSON.",
+        "Configure phrase eligibility, including level requirements and whether a phrase appears in notifications or in-app banners.",
+        "Configure active hours, quiet hours, the hourly phrase limit, and the minimum interval between phrases.",
+        "Use neutral mode to replace sensitive notification content and action labels with discreet wording.",
+        "Show in-app phrase banners when enabled for a phrase.",
+        "Phrases can be tied to Academy modules or trainer modes for contextual delivery."
+      ],
+      "default_schedule": {
+        "active_hours": "09:00-22:00",
+        "quiet_hours": "23:00-08:00",
+        "maximum_phrases_per_rolling_hour": 2,
+        "minimum_interval_minutes": 30
+      },
+      "platform_behavior": {
+        "Windows": "Phrase scheduling runs while the application process is active, including when minimized to the system tray.",
+        "Android": "A background worker checks the local schedule periodically. Android may delay work because of operating-system or battery policies, and notifications require permission on applicable Android versions."
+      },
+      "android_persistent_notification": "When enabled, Android can show one ongoing notification with the current phrase and actions to increment the two daily counters or choose another eligible phrase.",
+      "important_rule": "The application does not ship a built-in phrase library; phrase text is supplied by the user."
+    },
+    {
+      "id": "windows_desktop_controls",
+      "name": "Windows desktop and system-tray controls",
+      "platform": "Windows",
+      "capabilities": [
+        "Keep the application running in the system tray when the main window is closed.",
+        "Show the main window or reopen the quick controls panel from the tray menu.",
+        "Configure launch at Windows sign-in; enabled by default.",
+        "Use the quick controls panel to view the current phrase, increment either daily counter, choose another phrase, pin or unpin the panel, open the main application, or hide the panel.",
+        "Remember the main window and controls-panel positions separately and restore them to a visible display area.",
+        "Quick launch of current Academy training or active trainer mode from tray."
+      ]
+    },
+    {
+      "id": "academy_and_training_hub",
+      "name": "Unified Academy / Training panel (degrees + trainer modes + session planner)",
+      "purpose": "Single coherent panel that merges structured curricula, interactive trainer modes and staged session plans into one exciting, progressive experience that feeds the rest of the app ecosystem (XP, streaks, phrases, Locked Up, achievements).",
+      "capabilities": [
+        "Select and enroll in Degrees (examples drawn from common structures: Insertion Mechanics, Anal Sciences, Oral Sciences, Feminization Arts, Sissy Studies, Pet Science, Rubberdoll Mechanics, and user-created degrees).",
+        "Each Degree contains ordered Courses; each Course contains Modules (Beginner → Intermediate → Advanced → Expert → Mastery) with optional timed stages, bonus objectives and linked tasks.",
+        "Graduation requires completing required modules plus at least one Exam (user-defined or imported).",
+        "Interactive Trainer Modes that can be run standalone or as stages inside a Degree/Course/Plan:",
+        "  - Keep the Beat (rhythm hold)",
+        "  - Hold Challenge",
+        "  - Reach the Count",
+        "  - Hold for Dear Life",
+        "  - Tower of Pain (progressive intensity floors)",
+        "  - Daily DT Training (paced daily session with streak, shop and achievements)",
+        "  - Optional additional modes (Limpness Conditioning, Plapping, Ride the Beat, Roulette, Edging, Discipline) available as user-enabled or imported presets.",
+        "Staged Session Planner fully integrated: create named plans with session-level goal, participant mode and ordered stages; each stage can be a classic stage, a trainer mode, or an Academy module.",
+        "Edit stage details and order; add stages manually, pick random available goals, or pull from Academy curriculum.",
+        "Import plans, degrees, courses and trainer presets from JSON (creates missing goals, accessories, modules and tasks in their libraries).",
+        "Run, advance, complete, skip or interrupt any plan/degree/course/mode. XP for stages/modules awarded only on explicit user confirmation of completion.",
+        "Session-goal / Degree XP awarded only when all required stages/modules are completed.",
+        "Optional punishment flow on skip/interrupt (user-configurable intensity and consequences that feed counters, phrases or Locked Up).",
+        "Maintain editable libraries of session goals, stage goals, categorized accessories, trainer presets and Academy modules.",
+        "Daily Training dashboard with streak tracking, simple shop (spend earned credits on cosmetic or rule unlocks), and personal bests.",
+        "Full history of Academy runs, trainer sessions and staged plans; progress feeds overall level, streaks and achievements.",
+        "Optional local media (video/image) can be attached to any stage or mode and played in immersive view."
+      ],
+      "trainer_hardware_notes": [
+        "Optional Bluetooth / local device support (Lovense, DG-LAB, Hismith-style machines, OpenShock, Intiface, generic vibrators/rotators) can be enabled by the user.",
+        "Intensity caps, waveforms and mapping are fully user-configurable.",
+        "Every mode has an immediate STOP control; disconnection or app close stops all output.",
+        "The application records only what the user confirms; it never assumes physical state."
+      ],
+      "data_model_notes": [
+        "All curricula, modes and plans are stored locally.",
+        "No built-in locked content library is forced; user can import community or self-authored JSON packs.",
+        "Credits, shop items and personal bests are local and optionally synchronized over LAN."
+      ]
+    },
+    {
+      "id": "locked_up_session_tracking",
+      "name": "Chastity-related session tracking",
+      "capabilities": [
+        "Start and manually finish a session in one of the supported modes.",
+        "Record session history locally.",
+        "Optionally record a plug state and size.",
+        "Optionally record outfit items and apply, save, update, or delete named outfit presets.",
+        "At session completion, optionally record time spent away from home.",
+        "Apply the documented time, outfit-item, and away-time XP rules.",
+        "Sessions can be linked to Academy degrees or trainer modes so completion advances curriculum progress."
+      ],
+      "user_control": "Fully user-operated timer and record keeper. The user can end any session at any time. No external lock, device or physical state is controlled or verified by the application."
+    },
+    {
+      "id": "immersive_mode_and_local_media",
+      "name": "Immersive mode and optional local media",
+      "capabilities": [
+        "Launch immersive mode manually from the Academy / Training panel or from any active stage/mode.",
+        "Optionally play locally selected video during an immersive session; pause, resume, toggle audio, or end the mode at any time.",
+        "Continue the session with a fallback background if media is unavailable or fails.",
+        "Media can be bound to specific Academy modules or trainer modes."
+      ],
+      "platform_differences": {
+        "Windows": [
+          "Choose local video and image folders.",
+          "Manually show a random video or image from settings or the system tray.",
+          "The video/image overlay and tray actions are Windows-only."
+        ],
+        "Android": [
+          "Choose multiple videos and copy them into the application's local media library for immersive mode.",
+          "The Windows-style desktop media overlay is not available."
+        ]
+      },
+      "privacy_rule": "Selected media and its local paths are device-specific and are not synchronized over LAN."
+    },
+    {
+      "id": "completion_sounds",
+      "name": "Task-completion and training-completion sounds",
+      "capabilities": [
+        "Play a randomly selected enabled sound after a task, module or trainer mode is completed.",
+        "Enable or disable completion sounds.",
+        "Import supported local audio files, preview them, enable or disable individual sounds, and remove imported sounds."
+      ],
+      "supported_import_formats": [
+        "MP3",
+        "WAV",
+        "M4A",
+        "OGG",
+        "FLAC"
+      ],
+      "availability": "Windows and Android"
+    },
+    {
+      "id": "lan_sync",
+      "name": "Optional Windows-to-Android local-network synchronization",
+      "architecture": "Windows acts as the source-of-truth host; paired Android devices act as offline-capable clients.",
+      "capabilities": [
+        "Enable the Windows host and pair Android using a QR code or manual connection details.",
+        "Discover hosts on the local network using mDNS or connect manually.",
+        "Synchronize local changes periodically or on demand and queue client events while the host is unavailable.",
+        "Revoke a paired device's access from the host.",
+        "Synchronize supported shared data, including tasks, history, phrases, progress, shared settings, session history, plans, Academy degrees/courses/modules, trainer presets, libraries, daily counters and credits."
+      ],
+      "security_and_scope": [
+        "Pairing and synchronization are intended for devices on the same private local network.",
+        "Pairing codes are single-use and expire after five minutes.",
+        "The connection uses TLS certificate fingerprint verification and a device token stored in the platform secure store.",
+        "Device-local language, theme, personal name, and selected media paths are not overwritten or synchronized."
+      ],
+      "verification_status": "Implemented in code, but end-to-end pairing and synchronization between a Windows host and an Android client have not been practically verified."
+    },
+    {
+      "id": "settings_and_local_data",
+      "name": "Preferences and data management",
+      "capabilities": [
+        "Choose English or Polish and system, light, or dark theme.",
+        "Set a personal display name stored only on the current device.",
+        "Configure global pause, maximum task intensity, streak goals, service-day boundary, week start, notifications, neutral mode, and scheduling limits.",
+        "Configure Academy defaults (starting degree, auto-advance, punishment intensity, daily training targets).",
+        "Configure trainer mode preferences (default intensity caps, preferred modes, hardware mappings if enabled).",
+        "Select local media folders and configure the phrase used to dismiss a Windows video overlay.",
+        "Reset application data and configuration to factory defaults after confirmation."
+      ],
+      "data_model": "Application data is stored locally by default. There is no built-in locked task or phrase library.",
+      "available_json_transfers": [
+        "Task import",
+        "Phrase import and export",
+        "Session-plan / Academy-plan import",
+        "Degree / Course / Module / Trainer-preset import"
+      ],
+      "not_implemented": "A complete export and restore of the entire application database is not available."
+    }
+  ],
+  "known_limitations_and_unfinished_work": [
+    {
+      "id": "lan_end_to_end_verification",
+      "status": "Implemented but not end-to-end verified",
+      "details": "Real pairing and synchronization between Windows and Android on a shared network still needs practical verification."
+    },
+    {
+      "id": "android_notification_timing",
+      "status": "Platform limitation",
+      "details": "Android may delay periodic background work and notifications because of battery management or operating-system policies."
+    },
+    {
+      "id": "automatic_achievement_unlocks",
+      "status": "Optional / user-configurable",
+      "details": "By default achievements remain manual; automatic unlock rules can be enabled per category."
+    },
+    {
+      "id": "full_database_backup",
+      "status": "Not implemented",
+      "details": "There is no full-database backup and restore workflow."
+    },
+    {
+      "id": "task_duration_statistics",
+      "status": "Not implemented",
+      "details": "Tasks do not have a measured duration, so task-time statistics are unavailable."
+    },
+    {
+      "id": "hardware_device_support",
+      "status": "Optional and device-dependent",
+      "details": "Bluetooth and network toy support requires the user to enable and configure it; not all devices are guaranteed to work on every platform version."
+    }
+  ],
+  "ai_redesign_acceptance_criteria": [
+    "Keep all implemented navigation areas and user workflows available unless the product owner explicitly approves a change.",
+    "Preserve task eligibility, completion, skip, XP, streak, notification, session, Academy and synchronization rules.",
+    "Represent Windows-only and Android-specific capabilities accurately; do not imply that the two platforms have identical system integrations.",
+    "Keep optional features optional, especially media, notifications, LAN synchronization and hardware device control.",
+    "Do not describe any session or trainer mode as automatic device control, safety verification or enforcement — the user remains in full control at every step.",
+    "Keep implemented, incomplete, and proposed capabilities clearly separated.",
+    "Treat user-authored tasks, descriptions, categories, phrases, degrees, modules and trainer presets as user data; do not assume they should be translated or shared externally.",
+    "The former optional xAI assistant integration has been completely removed; no residual settings, data paths or UI references remain."
+  ]
+}

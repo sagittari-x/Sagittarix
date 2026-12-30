@@ -1,0 +1,40 @@
+# Local development stack: test data only, never real people (P0-10).
+#   docker compose up --build
+#   web  http://localhost:8081   (app, talks to the API through /api)
+#   api  http://localhost:8080   (for the Android emulator: http://10.0.2.2:8080)
+services:
+  db:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_DB: velvet
+      POSTGRES_USER: velvet
+      POSTGRES_PASSWORD: ${VELVET_DB_PASSWORD:-velvet-dev}
+    volumes:
+      - velvet-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U velvet -d velvet"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./server
+    environment:
+      DATABASE_URL: postgresql://velvet:${VELVET_DB_PASSWORD:-velvet-dev}@db:5432/velvet?sslmode=disable
+      VELVET_SEED: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+
+  web:
+    build:
+      context: ..
+      dockerfile: SagittVelvet/docker/web.Dockerfile
+    depends_on:
+      - api
+    ports:
+      - "8081:80"
+
+volumes:
+  velvet-db:

@@ -1,0 +1,36 @@
+name: sagittarix_core
+description: "Shared core of the Sagittarix ecosystem: database, theme, effects and window."
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cryptography: ^2.9.0
+  fc_native_video_thumbnail: ^4.0.0
+  file_picker: ^13.3.3
+  flutter_local_notifications: ^23.0.2
+  media_kit: ^1.2.6
+  media_kit_video: ^2.0.1
+  path_provider: ^2.1.6
+  screen_retriever: ^0.2.2
+  shared_preferences: ^2.5.6
+  sqlite3: ^3.9.1
+  timezone: ^0.11.2
+  window_manager: ^0.5.1
+  xml: ^7.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.sagittarix.core
+        pluginClass: SagittarixCorePlugin

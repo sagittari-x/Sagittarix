@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plain notes icon for the neutral launcher entry (Settings → Neutral
+     icon). Nothing on it hints at what the app is. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FF5F6B7A"
+        android:pathData="M10,2h28a8,8 0,0 1,8 8v28a8,8 0,0 1,-8 8h-28a8,8 0,0 1,-8 -8v-28a8,8 0,0 1,8 -8z" />
+    <path
+        android:fillColor="#FFF2F4F7"
+        android:pathData="M14,10h20a2,2 0,0 1,2 2v24a2,2 0,0 1,-2 2h-20a2,2 0,0 1,-2 -2v-24a2,2 0,0 1,2 -2z" />
+    <path
+        android:fillColor="#FF9AA4B1"
+        android:pathData="M17,17h14v2h-14zM17,23h14v2h-14zM17,29h9v2h-9z" />
+</vector>

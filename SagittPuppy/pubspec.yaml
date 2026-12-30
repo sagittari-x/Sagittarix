@@ -1,0 +1,56 @@
+name: boy_trainer
+description: "A private, local-first task and progress companion."
+publish_to: 'none'
+version: 0.3.0+3
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  audioplayers: ^6.8.1
+  cryptography: ^2.9.0
+  fc_native_video_thumbnail: ^4.0.0
+  file_picker: ^13.3.3
+  flutter:
+    sdk: flutter
+  flutter_local_notifications: ^23.0.2
+  flutter_tts: ^4.2.5
+  home_widget: ^0.10.0
+  hotkey_manager: 0.2.3
+  image: ^4.12.0
+  image_picker: ^1.2.4
+  local_auth: ^3.0.2
+  local_notifier: ^0.1.6
+  media_kit: ^1.2.6
+  media_kit_libs_video: ^1.0.7
+  media_kit_video: ^2.0.1
+  path_provider: ^2.1.6
+  screen_retriever: ^0.2.2
+  shared_preferences: ^2.5.6
+  sagittarix_core:
+    path: ../sagittarix_core
+  sqlite3: ^3.9.1
+  timezone: ^0.11.2
+  tray_manager: ^0.5.0
+  url_launcher: ^6.3.3
+  webview_windows: ^0.4.0
+  window_manager: ^0.5.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/academy/lessons/
+    - assets/app/
+    - assets/packs/
+    - assets/sites/
+    - assets/ui/
+    - assets/ui/objects/
+    - assets/ui/places/
+    - assets/ui/sluts/
+    - assets/ui/sluts/trophies/
+    - assets/ui/trophies/

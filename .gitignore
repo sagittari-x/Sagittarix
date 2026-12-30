@@ -1,0 +1,5 @@
+# Built installers and APKs from Build-Releases.bat
+/Releases/
+
+# graphify (lokalny graf kodu)
+graphify-out/

@@ -1,0 +1,128 @@
+@import 'tailwindcss';
+
+@layer base {
+  :root {
+    --ink: #eeeaff;
+    --paper: #17182d;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #78cbed #292b4b;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: Tahoma, Verdana, Arial, sans-serif;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:focus-visible {
+    outline: 3px solid #78cbed;
+    outline-offset: 3px;
+  }
+}
+
+.game-shell {
+  background-color: #17182d;
+  background-image:
+    radial-gradient(ellipse at 18% 0%, rgba(69, 67, 107, 0.4), transparent 42%),
+    radial-gradient(ellipse at 90% 100%, rgba(53, 84, 119, 0.24), transparent 38%);
+  background-attachment: fixed;
+}
+
+.game-card {
+  border: 1px solid #4b4d75;
+  border-radius: 14px;
+  box-shadow: 0 5px 16px rgba(8, 10, 27, 0.48);
+  overflow: hidden;
+}
+
+.game-button {
+  border: 1px solid #747ca8;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.08),
+    0 2px 0 #11152b;
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.game-button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.1),
+    0 3px 0 #11152b;
+}
+
+.game-button:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 5px #11152b;
+}
+
+.quest-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: linear-gradient(to right, transparent 8%, #000 70%);
+}
+
+.soft-game aside {
+  box-shadow: 8px 0 30px rgba(5, 7, 20, 0.25);
+}
+
+.soft-game header::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, #ee9fbd, #b9a3df, #78cbed);
+  content: '';
+}
+
+.soft-game .quest-card {
+  background:
+    radial-gradient(circle at 88% 15%, rgba(120, 203, 237, 0.16), transparent 28%),
+    linear-gradient(145deg, #292b4b, #20223c);
+}
+
+.game-taskbar {
+  background-image: linear-gradient(
+    90deg,
+    rgba(238, 159, 189, 0.08),
+    transparent 35%,
+    rgba(120, 203, 237, 0.08)
+  );
+}
+
+.figma-custom-code-fragment {
+  display: contents;
+}
+
+.figma-bypass-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 2147483647;
+  transform: translateY(-150%);
+  border-radius: 6px;
+  background: #111827;
+  color: #fff;
+  padding: 8px 12px;
+  font:
+    600 14px/1.2 system-ui,
+    sans-serif;
+  text-decoration: none;
+}
+
+.figma-bypass-link:focus {
+  transform: translateY(0);
+}

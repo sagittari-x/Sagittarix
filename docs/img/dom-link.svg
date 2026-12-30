@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a0810"/>
+      <stop offset="1" stop-color="#0a0612"/>
+    </linearGradient>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#fda4af"/>
+    </marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#86efac"/>
+    </marker>
+  </defs>
+  <rect width="960" height="400" rx="18" fill="url(#bg)"/>
+  <text x="480" y="42" text-anchor="middle" fill="#fff1f2" font-size="22" font-weight="700">Sagitt.Dom ↔ hub suba (sieć lokalna)</text>
+
+  <!-- Dom -->
+  <rect x="40" y="80" width="250" height="250" rx="18" fill="#2a0c16" stroke="#ef4444" stroke-width="2.5"/>
+  <text x="165" y="114" text-anchor="middle" fill="#fecaca" font-size="18" font-weight="700">Sagitt.Dom</text>
+  <g font-size="13" fill="#fda4af">
+    <text x="62" y="148">• podgląd stanu suba</text>
+    <text x="62" y="172">• zdalny keyholder</text>
+    <text x="62" y="196">• rozkazy i kolejka zadań</text>
+    <text x="62" y="220">• kary, nagrody, sugestie</text>
+    <text x="62" y="244">• zabawka na żywo</text>
+    <text x="62" y="268">• kolejka niewysłanych poleceń</text>
+  </g>
+  <text x="165" y="310" text-anchor="middle" fill="#9f7a86" font-size="11">Android · Windows</text>
+
+  <!-- Sub hub -->
+  <rect x="670" y="80" width="250" height="250" rx="18" fill="#1e1030" stroke="#ec4899" stroke-width="2.5"/>
+  <text x="795" y="114" text-anchor="middle" fill="#fbcfe8" font-size="18" font-weight="700">sagitt.puppy / kitty</text>
+  <text x="795" y="134" text-anchor="middle" fill="#f9a8d4" font-size="12">hub suba (SyncService)</text>
+  <g font-size="13" fill="#f9a8d4">
+    <text x="692" y="168">• wykonuje polecenia własną logiką</text>
+    <text x="692" y="192">• zapisuje je w historii</text>
+    <text x="692" y="216">• limity mocy zabawek</text>
+  </g>
+  <rect x="690" y="236" width="210" height="72" rx="10" fill="#0f2a1a" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="795" y="258" text-anchor="middle" fill="#bbf7d0" font-size="12" font-weight="700">zawsze po stronie suba</text>
+  <text x="795" y="278" text-anchor="middle" fill="#86efac" font-size="12">safeword · panic · awaryjne</text>
+  <text x="795" y="296" text-anchor="middle" fill="#86efac" font-size="12">zwolnienie · odłączenie Doma</text>
+
+  <!-- channels -->
+  <g font-size="13" font-weight="700" text-anchor="middle">
+    <path d="M296 130 L664 130" stroke="#fda4af" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="480" y="122" fill="#fecdd3">parowanie kodem „Give my Dom control”</text>
+
+    <path d="M664 180 L296 180" stroke="#fda4af" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="480" y="172" fill="#fecdd3">/status — stan suba</text>
+
+    <path d="M296 230 L664 230" stroke="#fda4af" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="480" y="222" fill="#fecdd3">/command — polecenia</text>
+
+    <path d="M296 280 L664 280" stroke="#fda4af" stroke-width="2" marker-start="url(#ar)" marker-end="url(#ar)"/>
+    <text x="480" y="272" fill="#fecdd3">/live (WebSocket) — status i zabawka na żywo</text>
+  </g>
+  <text x="480" y="356" text-anchor="middle" fill="#9f7a86" font-size="12">wszystkie kanały szyfrowane kluczem parowania · Dom nie dostaje pełnego stanu ani /push</text>
+  <text x="480" y="382" text-anchor="middle" fill="#7c6070" font-size="12">Etapy: D1 połączenie i podgląd · D2 kontrola · D3 na żywo — obecnie szkielet UI na danych demo</text>
+</svg>

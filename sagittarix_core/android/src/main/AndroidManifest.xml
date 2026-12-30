@@ -1,0 +1,41 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Lets this app find the other Sagittarix apps (Android 11+). -->
+    <queries>
+        <intent>
+            <action android:name="com.sagittarix.action.SHARED_COLLECTIONS" />
+        </intent>
+    </queries>
+
+    <!-- HubKeepAliveService: the sub's hub stays reachable for their Dom
+         while the phone is locked. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- Every Sagittarix app holds intimate data: keep it out of Google's
+         backup and device transfers. Merged into each app's manifest. -->
+    <application
+        android:allowBackup="false"
+        android:fullBackupContent="@xml/sagittarix_backup_rules"
+        android:dataExtractionRules="@xml/sagittarix_data_extraction_rules"
+        tools:targetApi="31">
+        <service
+            android:name="com.sagittarix.core.HubKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a local-network connection between the user's own devices open." />
+        </service>
+        <!-- Exported so sibling apps can reach it; the provider itself only
+             answers apps signed with the same key. -->
+        <provider
+            android:name="com.sagittarix.core.SharedCollectionsProvider"
+            android:authorities="${applicationId}.sagittarix.shared"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.sagittarix.action.SHARED_COLLECTIONS" />
+            </intent-filter>
+        </provider>
+    </application>
+</manifest>

@@ -28,7 +28,8 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-CloseApplications=yes
+; The widgets have no window an installer could close politely, and nothing to lose.
+CloseApplications=force
 
 [Tasks]
 Name: "autostart"; Description: "Start SagittWidgets when I sign in"

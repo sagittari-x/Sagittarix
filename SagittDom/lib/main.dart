@@ -71,6 +71,7 @@ class _SagittDomAppState extends State<SagittDomApp>
       _messenger.currentState?.showSnackBar(
         SnackBar(
           content: Text(text),
+          persist: false,
           action: SnackBarAction(
             label: 'See',
             onPressed: () => widget.controller.go(Section.history),

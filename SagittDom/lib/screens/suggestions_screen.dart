@@ -103,23 +103,21 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
                       onChanged: (v) => setState(() => _intensity = v.round()),
                     ),
                   ),
-                  SizedBox(
-                    width: 130,
-                    child: GlassDropdown<int>(
-                      value: _minutes,
-                      expanded: true,
-                      items: const {
-                        0: 'No set time',
-                        10: '10 min',
-                        30: '30 min',
-                        60: '1 h',
-                        180: '3 h',
-                        1440: 'All day',
-                      },
-                      onChanged: (v) => setState(() => _minutes = v),
-                    ),
-                  ),
                 ],
+              ),
+              const SizedBox(height: 6),
+              GlassDropdown<int>(
+                value: _minutes,
+                expanded: true,
+                items: const {
+                  0: 'No set time',
+                  10: '10 min',
+                  30: '30 min',
+                  60: '1 h',
+                  180: '3 h',
+                  1440: 'All day',
+                },
+                onChanged: (v) => setState(() => _minutes = v),
               ),
               const SizedBox(height: 12),
               const Text(

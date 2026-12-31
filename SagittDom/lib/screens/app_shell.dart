@@ -47,6 +47,9 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   final _scaffold = GlobalKey<ScaffoldState>();
 
+  /// Keeps the page, and what was typed in it, when the layout changes.
+  final _content = GlobalKey();
+
   Widget _page(Section section) => switch (section) {
     Section.overview => const OverviewScreen(),
     Section.session => const SessionScreen(),
@@ -66,6 +69,7 @@ class _AppShellState extends State<AppShell> {
     final section = dom.section;
 
     final content = Column(
+      key: _content,
       children: [
         _TopBar(section: section, compact: !wide),
         Expanded(
@@ -84,7 +88,12 @@ class _AppShellState extends State<AppShell> {
     return PopScope(
       canPop: section == Section.overview,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) dom.go(Section.overview);
+        if (didPop) return;
+        if (_scaffold.currentState?.isDrawerOpen ?? false) {
+          _scaffold.currentState?.closeDrawer();
+        } else {
+          dom.go(Section.overview);
+        }
       },
       child: CallbackShortcuts(
         bindings: {
@@ -116,6 +125,16 @@ class _AppShellState extends State<AppShell> {
                       ),
                     ),
                   ),
+            // Behind the bar too; notices then show above it.
+            extendBody: true,
+            bottomNavigationBar: wide
+                ? null
+                : SafeArea(
+                    top: false,
+                    child: _CompactNavigation(
+                      onMenu: () => _scaffold.currentState?.openDrawer(),
+                    ),
+                  ),
             body: SagittarixBackdrop(
               overContent: true,
               child: SafeArea(
@@ -126,14 +145,7 @@ class _AppShellState extends State<AppShell> {
                           Expanded(child: content),
                         ],
                       )
-                    : Column(
-                        children: [
-                          Expanded(child: content),
-                          _CompactNavigation(
-                            onMenu: () => _scaffold.currentState?.openDrawer(),
-                          ),
-                        ],
-                      ),
+                    : content,
               ),
             ),
           ),
@@ -155,57 +167,62 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dom = context.dom;
-    return SizedBox(
-      height: 68,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(compact ? 16 : 28, 12, 16, 0),
-        child: Row(
-          children: [
-            Expanded(
-              child: WindowDragArea(
-                child: SizedBox(
-                  height: 56,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: AnimatedSwitcher(
-                      duration: sagittarixMs(220),
-                      child: Text(
-                        section.title,
-                        key: ValueKey(section),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: SagittarixColors.ink,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: SizedBox(
+        height: 68,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(compact ? 16 : 28, 12, 16, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: WindowDragArea(
+                  child: SizedBox(
+                    height: 56,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: AnimatedSwitcher(
+                        duration: sagittarixMs(220),
+                        child: Text(
+                          section.title,
+                          key: ValueKey(section),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: SagittarixColors.ink,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            _LinkPill(
-              demo: dom.isDemo,
-              connected: dom.connected,
-              pending: dom.outbox.length,
-              onTap: () => dom.go(Section.connection),
-            ),
-            if (dom.suggestions.any((s) => s.state.name == 'waiting')) ...[
-              const SizedBox(width: 8),
-              _PillAction(
-                tooltip: 'Suggestions waiting for an answer',
-                icon: Icons.mark_email_unread_rounded,
-                label:
-                    '${dom.suggestions.where((s) => s.state.name == 'waiting').length}',
-                onTap: () => dom.go(Section.suggestions),
+              Flexible(
+                child: _LinkPill(
+                  demo: dom.isDemo,
+                  connected: dom.connected,
+                  pending: dom.outbox.length,
+                  onTap: () => dom.go(Section.connection),
+                ),
               ),
+              if (dom.suggestions.any((s) => s.state.name == 'waiting')) ...[
+                const SizedBox(width: 8),
+                _PillAction(
+                  tooltip: 'Suggestions waiting for an answer',
+                  icon: Icons.mark_email_unread_rounded,
+                  label:
+                      '${dom.suggestions.where((s) => s.state.name == 'waiting').length}',
+                  onTap: () => dom.go(Section.suggestions),
+                ),
+              ],
+              if (sagittarixDesktop) ...[
+                const SizedBox(width: 12),
+                const WindowControls(),
+              ],
             ],
-            if (sagittarixDesktop) ...[
-              const SizedBox(width: 12),
-              const WindowControls(),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -240,7 +257,7 @@ class _LinkPill extends StatelessWidget {
         ? Icons.link_rounded
         : Icons.link_off_rounded,
     label: demo
-        ? 'Demo · pair your sub'
+        ? (connected ? 'Demo · pair your sub' : 'Demo · offline')
         : connected
         ? (pending > 0 ? 'Live · $pending waiting' : 'Live')
         : 'Offline · $pending waiting',
@@ -289,12 +306,16 @@ class _PillAction extends StatelessWidget {
                 Icon(icon, size: 14, color: accentLight(accent)),
                 if (label != null) ...[
                   const SizedBox(width: 6),
-                  Text(
-                    label!,
-                    style: const TextStyle(
-                      color: SagittarixColors.ink,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                  Flexible(
+                    child: Text(
+                      label!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: SagittarixColors.ink,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -647,66 +668,72 @@ class _CompactNavigation extends StatelessWidget {
         radius: radius,
         tint: const Color(0x99120F1C),
         border: Border.all(color: SagittarixColors.glassBorder),
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            children: [
-              for (final section in _phoneSections)
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3,
+          child: SizedBox(
+            height: 60,
+            child: Row(
+              children: [
+                for (final section in _phoneSections)
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: radius,
+                      onTap: () => dom.go(section),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            section.icon,
+                            size: 20,
+                            color: dom.section == section
+                                ? accentLight(accent)
+                                : const Color(0xFF8C88A0),
+                          ),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              section.label,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: dom.section == section
+                                    ? SagittarixColors.ink
+                                    : const Color(0xFF8C88A0),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: InkWell(
                     borderRadius: radius,
-                    onTap: () => dom.go(section),
-                    child: Column(
+                    onTap: onMenu,
+                    child: const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          section.icon,
+                          Icons.menu_rounded,
                           size: 20,
-                          color: dom.section == section
-                              ? accentLight(accent)
-                              : const Color(0xFF8C88A0),
+                          color: Color(0xFF8C88A0),
                         ),
-                        const SizedBox(height: 2),
+                        SizedBox(height: 2),
                         Text(
-                          section.label,
+                          'More',
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
-                            color: dom.section == section
-                                ? SagittarixColors.ink
-                                : const Color(0xFF8C88A0),
+                            color: Color(0xFF8C88A0),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-              Expanded(
-                child: InkWell(
-                  borderRadius: radius,
-                  onTap: onMenu,
-                  child: const Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.menu_rounded,
-                        size: 20,
-                        color: Color(0xFF8C88A0),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'More',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF8C88A0),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

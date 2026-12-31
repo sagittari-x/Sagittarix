@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 /// System notifications for the Dom about what their sub just did, shown
-/// while Sagitt.Dom is not in front (minimised on Windows, in the background
-/// on a phone). Nothing is scheduled; each notice shows once.
+/// while Sagitt.Dom is not in front (minimised on Windows). On a phone the
+/// app stops reading the sub in the background, so nothing arrives there. Nothing is scheduled; each notice shows once.
 class DomAlerts {
   DomAlerts._();
 

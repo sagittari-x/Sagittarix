@@ -102,7 +102,9 @@ class _PlannedCard extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(
-                order.daily ? Icons.event_repeat_rounded : Icons.schedule_rounded,
+                order.daily
+                    ? Icons.event_repeat_rounded
+                    : Icons.schedule_rounded,
                 color: accentLight(domAccent),
               ),
               title: Text(order.command.label),
@@ -186,6 +188,28 @@ class _CheckInCard extends StatelessWidget {
   }
 }
 
+Future<void> _deleteRitual(BuildContext context, DomRitual ritual) async {
+  final dom = context.readDom;
+  final sure = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text('Delete "${ritual.name}"?'),
+      content: const Text('Its steps are gone for good.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Keep it'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Delete it'),
+        ),
+      ],
+    ),
+  );
+  if (sure == true) dom.deleteRitual(ritual);
+}
+
 class _RitualsCard extends StatelessWidget {
   const _RitualsCard();
 
@@ -198,7 +222,8 @@ class _RitualsCard extends StatelessWidget {
         children: [
           CardTitle(
             'Rituals',
-            subtitle: 'Several orders under one name. Each step runs on its own.',
+            subtitle:
+                'Several orders under one name. Each step runs on its own.',
             trailing: FilledButton.icon(
               onPressed: () => _editRitual(context, null),
               icon: const Icon(Icons.add_rounded),
@@ -256,7 +281,11 @@ class _RitualsCard extends StatelessWidget {
                               : () async {
                                   final plan = await pickPlanTime(context);
                                   if (plan == null || !context.mounted) return;
-                                  dom.planRitual(ritual, plan.$1, daily: plan.$2);
+                                  dom.planRitual(
+                                    ritual,
+                                    plan.$1,
+                                    daily: plan.$2,
+                                  );
                                   orderNotice(
                                     context,
                                     '${ritual.name} planned',
@@ -270,7 +299,7 @@ class _RitualsCard extends StatelessWidget {
                           child: const Text('Edit'),
                         ),
                         TextButton(
-                          onPressed: () => dom.deleteRitual(ritual),
+                          onPressed: () => _deleteRitual(context, ritual),
                           child: const Text('Delete'),
                         ),
                       ],
@@ -293,11 +322,13 @@ Future<void> _editRitual(BuildContext context, DomRitual? ritual) async {
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setState) => AlertDialog(
+        scrollable: true,
         title: Text(ritual == null ? 'New ritual' : 'Edit ritual'),
         content: SizedBox(
           width: 480,
-          child: ListView(
-            shrinkWrap: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextField(
                 controller: name,
@@ -310,9 +341,8 @@ Future<void> _editRitual(BuildContext context, DomRitual? ritual) async {
                   dense: true,
                   title: Text(step.label),
                   trailing: IconButton(
-                    onPressed: () => setState(
-                      () => steps = [...steps]..removeAt(i),
-                    ),
+                    onPressed: () =>
+                        setState(() => steps = [...steps]..removeAt(i)),
                     icon: const Icon(Icons.remove_circle_outline_rounded),
                   ),
                 ),
@@ -322,7 +352,9 @@ Future<void> _editRitual(BuildContext context, DomRitual? ritual) async {
                   child: OutlinedButton.icon(
                     onPressed: () async {
                       final step = await _pickStep(dialogContext, dom);
-                      if (step != null) setState(() => steps = [...steps, step]);
+                      if (step != null) {
+                        setState(() => steps = [...steps, step]);
+                      }
                     },
                     icon: const Icon(Icons.add_rounded),
                     label: const Text('Add a step'),
@@ -337,7 +369,9 @@ Future<void> _editRitual(BuildContext context, DomRitual? ritual) async {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
+            onPressed: steps.isEmpty
+                ? null
+                : () => Navigator.pop(dialogContext, true),
             child: const Text('Save'),
           ),
         ],
@@ -345,7 +379,6 @@ Future<void> _editRitual(BuildContext context, DomRitual? ritual) async {
     ),
   );
   final title = name.text.trim();
-  name.dispose();
   if (saved != true || steps.isEmpty) return;
   dom.saveRitual(
     DomRitual(
@@ -413,9 +446,15 @@ Future<DomCommand?> _pickStep(BuildContext context, DomController dom) async {
         'title': item?.title ?? '',
         'punishment': item?.punishment ?? true,
       }),
-      _StepKind.message => c(DomCommandType.message, {'text': text.text.trim()}),
-      _StepKind.photo => c(DomCommandType.demandPhoto, {'what': text.text.trim()}),
-      _StepKind.video => c(DomCommandType.demandVideo, {'what': text.text.trim()}),
+      _StepKind.message => c(DomCommandType.message, {
+        'text': text.text.trim(),
+      }),
+      _StepKind.photo => c(DomCommandType.demandPhoto, {
+        'what': text.text.trim(),
+      }),
+      _StepKind.video => c(DomCommandType.demandVideo, {
+        'what': text.text.trim(),
+      }),
       _StepKind.goal => c(DomCommandType.setDailyGoal, {'goal': goal}),
       _StepKind.checkIn => c(DomCommandType.setCheckIn, {'hours': hours}),
       _StepKind.trance => c(DomCommandType.trance, {
@@ -429,8 +468,9 @@ Future<DomCommand?> _pickStep(BuildContext context, DomController dom) async {
   bool ready() => switch (kind) {
     _StepKind.task => task != null,
     _StepKind.discipline => item != null,
-    _StepKind.message || _StepKind.photo || _StepKind.video =>
-      text.text.trim().isNotEmpty,
+    _StepKind.message ||
+    _StepKind.photo ||
+    _StepKind.video => text.text.trim().isNotEmpty,
     _ => true,
   };
 
@@ -518,11 +558,13 @@ Future<DomCommand?> _pickStep(BuildContext context, DomController dom) async {
             ),
         ];
         return AlertDialog(
+          scrollable: true,
           title: const Text('Add a step'),
           content: SizedBox(
             width: 420,
-            child: ListView(
-              shrinkWrap: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 pick('Step', kind, {
                   for (final k in _StepKind.values) k: k.label,
@@ -550,6 +592,5 @@ Future<DomCommand?> _pickStep(BuildContext context, DomController dom) async {
       },
     ),
   );
-  text.dispose();
   return step;
 }

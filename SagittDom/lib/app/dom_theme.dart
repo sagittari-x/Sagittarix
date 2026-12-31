@@ -10,7 +10,9 @@ const domAccent = Color(0xFFE11D48);
 const domWideLayout = 860.0;
 
 bool isWideLayout(BuildContext context) =>
-    MediaQuery.sizeOf(context).width >= domWideLayout;
+    MediaQuery.sizeOf(context).width >= domWideLayout &&
+    // A phone on its side is wide but too low for the side panel.
+    MediaQuery.sizeOf(context).height >= 500;
 
 double pagePadding(BuildContext context) => isWideLayout(context) ? 24 : 16;
 

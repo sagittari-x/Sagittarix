@@ -39,7 +39,7 @@ class OverviewScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${sub.name}: ${alert.text}',
+                        '${dom.safetyName}: ${alert.text}',
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
@@ -88,8 +88,7 @@ class OverviewScreen extends StatelessWidget {
                           ),
                         ),
                         TextButton(
-                          onPressed: () =>
-                              dom.answerBeg(e.key, approve: false),
+                          onPressed: () => dom.answerBeg(e.key, approve: false),
                           child: const Text('Deny'),
                         ),
                         FilledButton(
@@ -480,7 +479,7 @@ class _QueueCard extends StatelessWidget {
                 : '${dom.queue.length} queued by you',
           ),
           for (final (i, task) in dom.queue.take(4).indexed)
-            _Line(Icons.looks_one_rounded, '${i + 1}. ${task.title}'),
+            _Line(Icons.queue_rounded, '${i + 1}. ${task.title}'),
           if (dom.queue.isEmpty)
             const Text(
               'Queue orders so your sub gets yours, not the dice.',

@@ -204,9 +204,8 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
                 subtitle: dom.outbox.isEmpty
                     ? 'Nothing waiting'
                     : dom.isDemo
-                    ? 'Goes out as soon as your sub can be reached'
-                    : 'Sending orders arrives in the next update; they wait '
-                          'here until then',
+                    ? 'Demo: nothing is sent'
+                    : 'Goes out as soon as your sub can be reached',
               ),
               for (final command in dom.outbox)
                 ListTile(
@@ -234,12 +233,8 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
   }) async {
     final paired = await showDialog<bool>(
       context: context,
-      builder: (_) => _PairDialog(
-        dom: dom,
-        app: app,
-        address: address,
-        name: name,
-      ),
+      builder: (_) =>
+          _PairDialog(dom: dom, app: app, address: address, name: name),
     );
     if (paired == true && context.mounted) {
       dom.go(Section.overview);
@@ -317,7 +312,13 @@ class _PairDialogState extends State<_PairDialog> {
     } on DomLinkError catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+      if (mounted) {
+        setState(
+          () => _error =
+              'That address does not work. Use the one on their screen, like '
+              '192.168.1.20 or 192.168.1.20:47123.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -327,6 +328,7 @@ class _PairDialogState extends State<_PairDialog> {
   Widget build(BuildContext context) {
     final known = widget.address != null;
     return AlertDialog(
+      scrollable: true,
       title: Text(known ? 'Pair with ${widget.name}' : 'Pair your sub'),
       content: SizedBox(
         width: 420,
@@ -351,6 +353,7 @@ class _PairDialogState extends State<_PairDialog> {
               const SizedBox(height: 10),
               TextField(
                 controller: _address,
+                autofocus: true,
                 decoration: const InputDecoration(
                   labelText: 'Address',
                   hintText: '192.168.1.20 (or with :port)',
@@ -360,7 +363,7 @@ class _PairDialogState extends State<_PairDialog> {
             ],
             TextField(
               controller: _code,
-              autofocus: true,
+              autofocus: known,
               textCapitalization: TextCapitalization.characters,
               decoration: InputDecoration(
                 labelText: 'Code',

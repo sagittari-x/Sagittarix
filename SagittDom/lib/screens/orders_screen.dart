@@ -91,7 +91,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             children: [
               CardTitle(
                 'Their library',
-                subtitle: '${dom.library.length} tasks',
+                subtitle: '${tasks.length} tasks',
                 trailing: GlassDropdown<String>(
                   value: _category,
                   items: {for (final c in categories) c: c},
@@ -157,7 +157,10 @@ class _TaskRow extends StatelessWidget {
                 child: const Text('Order now'),
               ),
               OutlinedButton(
-                onPressed: () => dom.enqueue(task),
+                onPressed: () {
+                  dom.enqueue(task);
+                  orderNotice(context, '"${task.title}" is in the queue.');
+                },
                 child: const Text('Add to queue'),
               ),
             ],
@@ -279,7 +282,6 @@ class _ShowMeCardState extends State<_ShowMeCard> {
   }
 }
 
-
 /// Videos from the sub's own Library: order them to watch one now.
 class _WatchCard extends StatelessWidget {
   const _WatchCard();
@@ -374,14 +376,17 @@ class _TranceCardState extends State<_TranceCard> {
           TextField(
             controller: _mantra,
             decoration: const InputDecoration(
-              labelText: 'The mantra they come back with (optional)',
+              labelText: 'Their mantra (optional)',
             ),
           ),
           const SizedBox(height: 10),
           FilledButton.icon(
             onPressed: () {
               dom.sendUnder(_minutes, _mantra.text);
-              orderNotice(context, 'go under for ${formatDomMinutes(_minutes)}');
+              orderNotice(
+                context,
+                'go under for ${formatDomMinutes(_minutes)}',
+              );
               _mantra.clear();
             },
             icon: const Icon(Icons.blur_on_rounded),

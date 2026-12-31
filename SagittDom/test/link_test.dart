@@ -3,6 +3,7 @@ import 'package:sagitt_dom/app/dom_controller.dart';
 import 'package:sagitt_dom/models/models.dart';
 import 'package:sagittarix_core/dom_link.dart'
     show DomCatalog, DomCommandResult, DomLinkError, DomLinkInfo;
+import 'package:sagittarix_core/sagittarix_core.dart' show SagittarixComponent;
 
 SubStatus _status({String task = 'Lick the plug clean'}) => SubStatus(
   name: 'Rex',
@@ -41,6 +42,26 @@ SubStatus _status({String task = 'Lick the plug clean'}) => SubStatus(
   at: DateTime(2026, 11, 19, 20, 5),
 );
 
+class _MemoryStore implements SagittarixComponent {
+  final _values = <String, String>{};
+  @override
+  String get id => 'dom';
+  @override
+  String get location => 'memory';
+  @override
+  Iterable<String> get keys => _values.keys;
+  @override
+  String? getString(String key) => _values[key];
+  @override
+  Future<bool> setString(String key, String value) async {
+    _values[key] = value;
+    return true;
+  }
+
+  @override
+  Future<bool> remove(String key) async => _values.remove(key) != null;
+}
+
 DomLinkInfo _link() => DomLinkInfo(
   hubId: 'hub',
   name: 'Rex',
@@ -62,6 +83,18 @@ void main() {
       sendCommand: (link, deviceId, command) async {
         if (failure != null) throw failure;
         sent.add(command);
+        // The sub's own log carries what the order did.
+        reply = SubStatus.fromJson({
+          ...reply.toJson(),
+          'recent': [
+            HistoryEntry(
+              DateTime(2026, 11, 19, 20, 6),
+              HistoryKind.dom,
+              'Done: ${command.label}',
+            ).toJson(),
+            for (final e in reply.recent) e.toJson(),
+          ],
+        });
         return (DomCommandResult.done('Done: ${command.label}'), reply);
       },
       fetchCatalog: (link, deviceId) async => DomCatalog(
@@ -90,7 +123,10 @@ void main() {
     expect(sent.single.type, DomCommandType.lockTime);
     expect(sent.single.args['minutes'], 60);
     expect(dom.outbox, isEmpty);
-    expect(dom.history.first.text, 'Done: Add 1 h: Leaked twice');
+    expect(
+      dom.history.where((e) => e.text == 'Done: Add 1 h: Leaked twice'),
+      hasLength(1), // once, not twice
+    );
 
     // A session is running: locking up again is not possible.
     dom.startSession(minutes: 60, mode: 'Cage', hidden: true);
@@ -320,6 +356,8 @@ void main() {
       pollEvery: const Duration(hours: 1),
     );
     addTearDown(dom.dispose);
+    final notices = <String>[];
+    dom.notices.listen(notices.add);
     dom.usePairing(_link());
     await pumpEventQueue();
 
@@ -338,10 +376,7 @@ void main() {
     expect(dom.connected, isTrue);
     expect(dom.outbox, isEmpty);
     expect(sent.map((c) => c.args['minutes']), [60, -30]);
-    expect(
-      dom.history.where((e) => e.text.startsWith('Refused:')),
-      hasLength(1),
-    );
+    expect(notices.where((text) => text.startsWith('Refused:')), hasLength(1));
     await dom.flush();
     expect(sent, hasLength(2)); // nothing is sent twice
 
@@ -351,5 +386,163 @@ void main() {
     await dom.flush();
     expect(dom.isDemo, isTrue);
     expect(sent, hasLength(2));
+  });
+
+  SubStatus panicked() => SubStatus.fromJson({
+    ..._status().toJson(),
+    'at': DateTime(2026, 11, 19, 20, 10).toUtc().toIso8601String(),
+    'recent': [
+      HistoryEntry(
+        DateTime(2026, 11, 19, 20, 8),
+        HistoryKind.safety,
+        'Safeword used',
+      ).toJson(),
+    ],
+  });
+
+  test('a safeword used out of reach alerts the Dom once they are back, and '
+      'stays until acknowledged', () async {
+    final store = _MemoryStore();
+    Object? failure;
+    var reply = _status();
+    DomController open() => DomController(
+      store: store,
+      fetchStatus: (link, deviceId) async {
+        if (failure != null) throw failure;
+        return reply;
+      },
+      fetchCatalog: (link, deviceId) async =>
+          const DomCatalog(tasks: [], discipline: []),
+      pollEvery: const Duration(hours: 1),
+    );
+    final dom = open();
+    dom.usePairing(_link());
+    await pumpEventQueue();
+    expect(dom.safety, isNull);
+    failure = const DomLinkError('Out of reach.');
+    await dom.refresh();
+    failure = null;
+    reply = panicked();
+    final notices = <String>[];
+    dom.notices.listen(notices.add);
+    await dom.refresh();
+    await pumpEventQueue();
+    expect(dom.safety?.text, 'Safeword used');
+    expect(notices.single, contains('aftercare first'));
+    dom.dispose();
+
+    // Not acknowledged: it is still there after a restart.
+    final again = open();
+    expect(again.safety?.text, 'Safeword used');
+    again.acknowledgeSafety();
+    await again.refresh();
+    expect(again.safety, isNull);
+    again.dispose();
+    final third = open();
+    addTearDown(third.dispose);
+    await third.refresh();
+    expect(third.safety, isNull);
+  });
+
+  test('quick changes to rules, goal and queue build on each other', () async {
+    Object? failure = const DomLinkError('Out of reach.');
+    final sent = <DomCommand>[];
+    const rules = [
+      DomRule(id: 'a', trigger: DomRuleTrigger.skipped, minutes: 10),
+      DomRule(id: 'b', trigger: DomRuleTrigger.expired, minutes: 10),
+    ];
+    final reply = SubStatus.fromJson({
+      ..._status().toJson(),
+      'rules': [for (final r in rules) r.toJson()],
+    });
+    final dom = DomController(
+      fetchStatus: (link, deviceId) async => reply,
+      sendCommand: (link, deviceId, command) async {
+        if (failure != null) throw failure;
+        sent.add(command);
+        return (DomCommandResult.done('Done'), reply);
+      },
+      fetchCatalog: (link, deviceId) async =>
+          const DomCatalog(tasks: [], discipline: []),
+      pollEvery: const Duration(hours: 1),
+    );
+    addTearDown(dom.dispose);
+    dom.usePairing(_link());
+    await pumpEventQueue();
+    dom.removeRule('a');
+    dom.removeRule('b');
+    for (var i = 0; i < 3; i++) {
+      dom.setDailyGoal(dom.sub.dailyGoal + 1);
+    }
+    expect(dom.rules, isEmpty);
+    expect(dom.sub.dailyGoal, 5);
+    // A status from before the changes does not undo them on screen.
+    await dom.refresh();
+    expect(dom.sub.dailyGoal, 5);
+    expect(dom.rules, isEmpty);
+    await pumpEventQueue();
+    failure = null;
+    await dom.flush();
+    await pumpEventQueue();
+    expect(sent[1].args['rules'], isEmpty);
+    expect(sent.last.args['goal'], 5);
+  });
+
+  test('driving a toy keeps the rules, the queue and the week', () async {
+    final before = SubStatus.fromJson({
+      ..._status().toJson(),
+      'rules': [
+        const DomRule(
+          id: 'a',
+          trigger: DomRuleTrigger.skipped,
+          minutes: 10,
+        ).toJson(),
+      ],
+      'profile': 'extreme',
+      'toy': const ToyState(
+        connected: true,
+        name: 'Hush',
+        backend: 'Test',
+        limit: 1,
+        level: 0,
+      ).toJson(),
+    });
+    final dom = DomController(
+      fetchStatus: (link, deviceId) async => before,
+      sendCommand: (link, deviceId, command) async =>
+          (DomCommandResult.done('Done'), before),
+      fetchCatalog: (link, deviceId) async =>
+          const DomCatalog(tasks: [], discipline: []),
+      pollEvery: const Duration(hours: 1),
+    );
+    addTearDown(dom.dispose);
+    dom.usePairing(_link());
+    await pumpEventQueue();
+    dom.setToyLevel(.5);
+    expect(dom.sub.toy!.level, .5);
+    expect(dom.rules, hasLength(1));
+    expect(dom.sub.profile, 'extreme');
+  });
+
+  test('a capped or refused order is reported as it really went', () async {
+    final dom = DomController(
+      fetchStatus: (link, deviceId) async => _status(),
+      sendCommand: (link, deviceId, command) async => (
+        const DomCommandResult.done('Your Dom added 12 h (capped)'),
+        _status(),
+      ),
+      fetchCatalog: (link, deviceId) async =>
+          const DomCatalog(tasks: [], discipline: []),
+      pollEvery: const Duration(hours: 1),
+    );
+    addTearDown(dom.dispose);
+    dom.usePairing(_link());
+    await pumpEventQueue();
+    final notices = <String>[];
+    dom.notices.listen(notices.add);
+    dom.changeLockTime(24 * 60, 'Leaked');
+    await dom.flush();
+    await pumpEventQueue();
+    expect(notices.single, contains('12 h (capped)'));
   });
 }

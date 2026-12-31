@@ -136,9 +136,6 @@ class DomController extends ChangeNotifier {
   late List<HistoryEntry> history;
   late List<PendingCommand> outbox;
 
-  /// What the Dom did themselves, shown on top of the sub's history.
-  final _domLog = <HistoryEntry>[];
-
   /// Whether the sub's hub can be reached right now.
   bool connected = true;
 
@@ -179,18 +176,19 @@ class DomController extends ChangeNotifier {
       if (saved is Map) {
         link = DomLinkInfo.fromJson(Map<String, dynamic>.from(saved));
         final last = json['last_status'];
+        outbox = [
+          for (final item in json['outbox'] as List? ?? const [])
+            PendingCommand.fromJson(Map<String, dynamic>.from(item as Map)),
+        ];
+        _safetySeen = DateTime.tryParse('${json['safety_seen']}');
         if (last is Map) {
-          _showStatus(SubStatus.fromJson(Map<String, dynamic>.from(last)));
           connected = false;
+          _showStatus(SubStatus.fromJson(Map<String, dynamic>.from(last)));
         }
         final catalog = json['catalog'];
         if (catalog is Map) {
           _useCatalog(DomCatalog.fromJson(Map<String, dynamic>.from(catalog)));
         }
-        outbox = [
-          for (final item in json['outbox'] as List? ?? const [])
-            PendingCommand.fromJson(Map<String, dynamic>.from(item as Map)),
-        ];
       }
     } catch (_) {
       // A damaged pairing starts over; the Dom pairs again.
@@ -219,6 +217,7 @@ class DomController extends ChangeNotifier {
               'device_name': deviceName,
               'link': link?.toJson(),
               'last_status': link == null ? null : _sub.toJson(),
+              'safety_seen': _safetySeen?.toUtc().toIso8601String(),
               'catalog': link == null
                   ? null
                   : DomCatalog(
@@ -284,7 +283,7 @@ class DomController extends ChangeNotifier {
     } catch (error) {
       if (link != current) return;
       connected = false;
-      linkError = '$error';
+      linkError = 'Your sub cannot be reached right now.';
     } finally {
       _polling = false;
       notifyListeners();
@@ -305,6 +304,9 @@ class DomController extends ChangeNotifier {
     notifyListeners();
   }
 
+  static String _safetyNotice(String name, HistoryEntry entry) =>
+      '$name: ${entry.text}. Stop and check on them, aftercare first.';
+
   /// Compares two statuses of the same sub and words what happened.
   static List<String> changes(SubStatus before, SubStatus after) {
     final name = after.name;
@@ -321,7 +323,7 @@ class DomController extends ChangeNotifier {
         case HistoryKind.expired:
           out.add('$name let ${entry.text} expire. Punish them?');
         case HistoryKind.safety:
-          out.add('$name: ${entry.text}. Stop and check on them, aftercare first.');
+          out.add(_safetyNotice(name, entry));
         default:
           break;
       }
@@ -366,9 +368,18 @@ class DomController extends ChangeNotifier {
   /// check-in the Dom has not acknowledged yet. Shown on top of Overview.
   HistoryEntry? safety;
 
+  /// Whose alert it is; it outlives the pairing.
+  String safetyName = '';
+
+  /// Safety entries up to here are acknowledged (the sub's clock).
+  DateTime? _safetySeen;
+
   void acknowledgeSafety() {
-    if (safety == null) return;
+    final alert = safety;
+    if (alert == null) return;
+    if (link != null) _safetySeen = alert.at;
     safety = null;
+    _saveLink();
     notifyListeners();
   }
 
@@ -382,18 +393,24 @@ class DomController extends ChangeNotifier {
         unseen += news.length;
         news.forEach(_notices.add);
       }
-      final since = _sub.at ?? DateTime(0);
-      for (final entry in status.recent) {
-        if (entry.kind == HistoryKind.safety && !entry.at.isBefore(since)) {
-          if (safety == null || entry.at.isAfter(safety!.at)) safety = entry;
-        }
-      }
     }
-    _sub = status;
+    // Whether or not the sub could be reached when it happened.
+    final seen = _safetySeen ??= status.at ?? _clock();
+    for (final entry in status.recent) {
+      if (entry.kind != HistoryKind.safety ||
+          !entry.at.isAfter(seen) ||
+          !entry.at.isAfter(safety?.at ?? seen)) {
+        continue;
+      }
+      safety = entry;
+      safetyName = status.name;
+      if (!connected) _notices.add(_safetyNotice(status.name, entry));
+    }
+    _sub = _withPending(status);
     statusAt = status.at ?? _clock();
-    history = [..._domLog, ...status.recent]
+    history = [...status.recent]
       ..sort((a, b) => b.at.compareTo(a.at));
-    queue = status.queue;
+    queue = _sub.queue;
     // Suggestions still in the outbox show as waiting on top.
     suggestions = [
       for (final item in outbox)
@@ -453,14 +470,12 @@ class DomController extends ChangeNotifier {
           for (final item in outbox)
             if (item.command?.id != command.id) item,
         ];
-        _domLog.insert(
-          0,
-          HistoryEntry(
-            _clock(),
-            result.ok ? HistoryKind.dom : HistoryKind.skipped,
-            result.ok ? result.message : 'Refused: ${command.label} · ${result.message}',
-          ),
-        );
+        // What was ordered is not always what was done: say so.
+        if (!result.ok) {
+          _notices.add('Refused: ${command.label} (${result.message})');
+        } else if (result.message.contains('(capped)')) {
+          _notices.add('${command.label}: ${result.message}');
+        }
         connected = true;
         linkError = null;
         _showStatus(status);
@@ -476,7 +491,7 @@ class DomController extends ChangeNotifier {
     } catch (error) {
       if (link == current) {
         connected = false;
-        linkError = '$error';
+        linkError = 'Your sub cannot be reached right now.';
       }
     } finally {
       _flushing = false;
@@ -508,7 +523,8 @@ class DomController extends ChangeNotifier {
   void usePairing(DomLinkInfo paired) {
     link = paired;
     linkError = null;
-    _domLog.clear();
+    connected = false; // until their first status
+    _safetySeen = null;
     outbox = [];
     queue = [];
     suggestions = [];
@@ -529,7 +545,7 @@ class DomController extends ChangeNotifier {
     link = null;
     linkError = reason;
     connected = true;
-    _domLog.clear();
+    _safetySeen = null;
     _sub = _demo.status;
     history = _demo.history;
     outbox = _demo.outbox;
@@ -559,10 +575,40 @@ class DomController extends ChangeNotifier {
       args: args,
     );
     outbox = [...outbox, PendingCommand(now, command.label, command: command)];
+    _sub = _withPending(_sub);
     _saveLink();
     notifyListeners();
     unawaited(flush());
     return true;
+  }
+
+  /// [status] with the settings still in the outbox applied, so the next
+  /// change builds on them.
+  SubStatus _withPending(SubStatus status) {
+    final changed = <String, Object?>{};
+    for (final item in outbox) {
+      final args = item.command?.args ?? const {};
+      switch (item.command?.type) {
+        case DomCommandType.setRules:
+          changed['rules'] = args['rules'];
+        case DomCommandType.setDailyGoal:
+          changed['daily_goal'] = args['goal'];
+        case DomCommandType.setProfile:
+          changed['profile'] = args['profile'];
+        case DomCommandType.setQueue:
+          changed['queue'] = [
+            for (final id in args['task_ids'] as List? ?? const [])
+              ...[...library, ...status.queue]
+                  .where((task) => task.id == id)
+                  .take(1)
+                  .map((task) => task.toJson()),
+          ];
+        default:
+      }
+    }
+    return changed.isEmpty
+        ? status
+        : SubStatus.fromJson({...status.toJson(), ...changed});
   }
 
   /// Sends the whole queue in its new order. Shown at once, confirmed by
@@ -666,25 +712,14 @@ class DomController extends ChangeNotifier {
     ToyState? toy,
     int? coins,
     int? xp,
-  }) => SubStatus(
-    name: _sub.name,
-    app: _sub.app,
-    device: _sub.device,
-    level: _sub.level,
-    xp: xp ?? _sub.xp,
-    xpForNext: _sub.xpForNext,
-    coins: coins ?? _sub.coins,
-    streak: _sub.streak,
-    doneToday: _sub.doneToday,
-    dailyGoal: _sub.dailyGoal,
-    activity: _sub.activity,
-    counters: _sub.counters,
-    task: task ?? _sub.task,
-    session: session ?? _sub.session,
-    toy: toy ?? _sub.toy,
-    recent: _sub.recent,
-    at: _sub.at,
-  );
+  }) => SubStatus.fromJson({
+    ..._sub.toJson(),
+    'task': ?task?.toJson(),
+    'session': ?session?.toJson(),
+    'toy': ?toy?.toJson(),
+    'coins': ?coins,
+    'xp': ?xp,
+  });
 
   // ---- Orders
 
@@ -798,7 +833,9 @@ class DomController extends ChangeNotifier {
     final session = _sub.session;
     if (session == null || !session.releaseRequested) return;
     if (_order(DomCommandType.answerRelease, {'approve': approve})) return;
-    _sub = _withSub(session: session.copyWith(releaseRequested: false));
+    _sub = approve
+        ? SubStatus.fromJson({..._sub.toJson(), 'session': null})
+        : _withSub(session: session.copyWith(releaseRequested: false));
     _log(
       HistoryKind.dom,
       approve ? 'You granted early release' : 'You refused early release',

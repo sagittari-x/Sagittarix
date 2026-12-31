@@ -35,10 +35,7 @@ class _DisciplineScreenState extends State<DisciplineScreen> {
             'sub already keeps. New ones go through Suggestions.',
       ),
       children: [
-        const Columns(
-          minWidth: 340,
-          children: [_RulesCard(), _GoalCard()],
-        ),
+        const Columns(minWidth: 340, children: [_RulesCard(), _GoalCard()]),
         Row(
           children: [
             Expanded(
@@ -205,6 +202,7 @@ class _RuleDialogState extends State<_RuleDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text('New rule'),
       content: SizedBox(
         width: 420,
@@ -279,7 +277,8 @@ class _RuleDialogState extends State<_RuleDialog> {
                     counter: _trigger == DomRuleTrigger.counter ? _counter : '',
                     minutes: _minutes,
                     disciplineId: _punishment,
-                    disciplineTitle: widget.punishments
+                    disciplineTitle:
+                        widget.punishments
                             .where((p) => p.id == _punishment)
                             .map((p) => p.title)
                             .firstOrNull ??
@@ -315,6 +314,7 @@ class _GoalCard extends StatelessWidget {
                 onPressed: sub.dailyGoal <= 1
                     ? null
                     : () => dom.setDailyGoal(sub.dailyGoal - 1),
+                tooltip: 'One task less a day',
                 icon: const Icon(Icons.remove_rounded),
               ),
               Padding(
@@ -331,6 +331,7 @@ class _GoalCard extends StatelessWidget {
                 onPressed: sub.dailyGoal >= 20
                     ? null
                     : () => dom.setDailyGoal(sub.dailyGoal + 1),
+                tooltip: 'One task more a day',
                 icon: const Icon(Icons.add_rounded),
               ),
             ],
@@ -357,4 +358,3 @@ class _GoalCard extends StatelessWidget {
     );
   }
 }
-

@@ -17,6 +17,7 @@ class SessionScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(
           minutes > 0
               ? 'Add ${formatMinutes(minutes)}'
@@ -47,7 +48,6 @@ class SessionScreen extends StatelessWidget {
         );
       }
     }
-    reason.dispose();
   }
 
   /// Picks the exact release time; the difference goes out as time added
@@ -55,11 +55,12 @@ class SessionScreen extends StatelessWidget {
   Future<void> _setEnd(BuildContext context, DateTime end) async {
     final dom = context.readDom;
     final now = DateTime.now();
+    final latest = now.add(const Duration(days: 60));
     final day = await showDatePicker(
       context: context,
       initialDate: end.isBefore(now) ? now : end,
       firstDate: now,
-      lastDate: now.add(const Duration(days: 60)),
+      lastDate: end.isAfter(latest) ? end : latest,
       helpText: 'Release on',
     );
     if (day == null || !context.mounted) return;
@@ -76,7 +77,15 @@ class SessionScreen extends StatelessWidget {
       time.hour,
       time.minute,
     );
-    final minutes = target.difference(end).inMinutes;
+    final minutes = minutesToRelease(end, target, DateTime.now());
+    if (minutes == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('That time is gone. To end it now, let them out.'),
+        ),
+      );
+      return;
+    }
     if (minutes == 0) return;
     dom.changeLockTime(minutes, 'New release time');
     orderNotice(
@@ -134,7 +143,8 @@ class SessionScreen extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final m in const [30, 60, 240, 1440])
+                        // Their app takes at most 12 h more a day.
+                        for (final m in const [30, 60, 240, 720])
                           FilledButton.tonal(
                             onPressed: () => _change(context, m),
                             child: Text('+ ${formatMinutes(m)}'),
@@ -184,13 +194,14 @@ class SessionScreen extends StatelessWidget {
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 12),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
                           FilledButton(
                             onPressed: () => dom.answerRelease(approve: false),
                             child: const Text('Refuse'),
                           ),
-                          const SizedBox(width: 8),
                           OutlinedButton(
                             onPressed: () => dom.answerRelease(approve: true),
                             child: const Text('Let them out'),
@@ -200,7 +211,7 @@ class SessionScreen extends StatelessWidget {
                     ] else
                       const Text(
                         'No request waiting. When your sub begs, it shows '
-                        'up here and on your phone.',
+                        'up here while the app is open.',
                         style: TextStyle(color: SagittarixColors.muted),
                       ),
                     const SizedBox(height: 14),
@@ -224,14 +235,19 @@ class SessionScreen extends StatelessWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(
-                      event.minutes > 0
+                      event.minutes == 0
+                          ? Icons.info_rounded
+                          : event.minutes > 0
                           ? Icons.add_circle_rounded
                           : Icons.remove_circle_rounded,
                       color: accentLight(domAccent),
                     ),
                     title: Text(
-                      '${event.minutes > 0 ? '+' : '−'}'
-                      '${formatMinutes(event.minutes.abs())} · ${event.reason}',
+                      event.minutes == 0
+                          ? event.reason
+                          : '${event.minutes > 0 ? '+' : '−'}'
+                                '${formatMinutes(event.minutes.abs())} · '
+                                '${event.reason}',
                     ),
                     subtitle: Text(
                       '${ago(event.at, now)}'
@@ -362,3 +378,13 @@ class _LockUpCardState extends State<_LockUpCard> {
   }
 }
 
+/// Minutes to add (or take off) so that a lock ending at [end] ends at
+/// [target]; null when that time has passed.
+int? minutesToRelease(DateTime end, DateTime target, DateTime now) =>
+    target.isBefore(now)
+    ? null
+    : target
+          .difference(
+            DateTime(end.year, end.month, end.day, end.hour, end.minute),
+          )
+          .inMinutes;

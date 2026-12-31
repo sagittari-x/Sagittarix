@@ -77,6 +77,12 @@ class ToyScreen extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
+                    // First, so nothing that changes width can move it.
+                    FilledButton.icon(
+                      onPressed: dom.stopToy,
+                      icon: const Icon(Icons.stop_rounded),
+                      label: const Text('Stop'),
+                    ),
                     for (final p in DomController.patterns)
                       dom.activePattern == p
                           ? FilledButton.tonal(
@@ -87,11 +93,6 @@ class ToyScreen extends StatelessWidget {
                               onPressed: () => dom.startPattern(p),
                               child: Text(p),
                             ),
-                    FilledButton.icon(
-                      onPressed: dom.stopToy,
-                      icon: const Icon(Icons.stop_rounded),
-                      label: const Text('Stop'),
-                    ),
                   ],
                 ),
                 if (dom.toyError != null) ...[

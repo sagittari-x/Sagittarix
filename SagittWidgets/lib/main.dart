@@ -26,13 +26,9 @@ Future<void> main() async {
     const WindowOptions(
       backgroundColor: Colors.transparent,
       skipTaskbar: true,
-      titleBarStyle: TitleBarStyle.hidden,
     ),
-    () async {
-      await windowManager.setAsFrameless();
-      await windowManager.show();
-    },
   );
+  // Shows the window. Not windowManager.show(): that takes the keyboard.
   await attachToDesktop();
   setRegion(const []); // nothing to click until widgets exist
   final store = await _openStore();

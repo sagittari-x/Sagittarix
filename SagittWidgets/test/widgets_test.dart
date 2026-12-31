@@ -5,6 +5,7 @@ import 'package:sagitt_widgets/layout_store.dart';
 import 'package:sagitt_widgets/modules/all.dart';
 import 'package:sagitt_widgets/modules/module.dart';
 import 'package:sagitt_widgets/ui/widget_shell.dart';
+import 'package:sagittarix_core/dom_link.dart';
 import 'package:sagittarix_core/widget_bridge.dart';
 
 import 'helpers.dart';
@@ -51,6 +52,51 @@ void main() {
     await showModule(tester, mod('phrase'), host);
     expect(find.text(_phrase), findsNothing);
     expect(find.text('Hidden · hover to reveal'), findsOneWidget);
+  });
+
+  testWidgets('the timer keeps a hidden release time to itself', (tester) async {
+    final now = DateTime.now();
+    Future<void> show({required bool hidden}) async {
+      eco.value = EcosystemState(
+        app: WidgetSnapshot(
+          app: 'puppy',
+          status: SubStatus(
+            name: '',
+            app: SubApp.puppy,
+            device: '',
+            level: 1,
+            xp: 0,
+            xpForNext: 500,
+            coins: 0,
+            streak: 0,
+            doneToday: 0,
+            dailyGoal: 1,
+            activity: '',
+            counters: const {},
+            session: LockSession(
+              startedAt: now.subtract(const Duration(hours: 1)),
+              plannedEnd: now.add(const Duration(hours: 3)),
+              hiddenFromSub: hidden,
+              events: const [],
+            ),
+          ).toJson(),
+        ),
+      );
+      await showModule(tester, mod('timer'), host);
+    }
+
+    double ring() => tester
+        .widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator))
+        .value!;
+
+    await show(hidden: false);
+    expect(find.textContaining(':'), findsOneWidget);
+    expect(ring(), closeTo(.75, .01));
+
+    await show(hidden: true);
+    expect(find.textContaining(':'), findsNothing);
+    expect(find.text('Time hidden'), findsOneWidget);
+    expect(ring(), 1);
   });
 
   testWidgets('stop looks the same in both modes', (tester) async {

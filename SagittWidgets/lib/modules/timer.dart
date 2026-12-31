@@ -32,14 +32,17 @@ class TimerWidget extends StatefulWidget {
 class _TimerWidgetState extends State<TimerWidget> {
   Timer? _tick;
 
-  /// (label, start, end); end null = open-ended session (counts up).
-  (String, DateTime, DateTime?)? get _span {
+  /// (label, start, end, hidden); end null = open-ended session (counts up),
+  /// hidden = the keyholder keeps the end secret.
+  (String, DateTime, DateTime?, bool)? get _span {
     final app = widget.s.app;
     if (app == null) return null;
     final sub = app.subStatus;
-    if (sub.session case final s?) return (sub.app.sessionName, s.startedAt, s.plannedEnd);
+    if (sub.session case final s?) {
+      return (sub.app.sessionName, s.startedAt, s.plannedEnd, s.hiddenFromSub);
+    }
     if (sub.task case final t?) {
-      return ('Task', t.startedAt, t.startedAt.add(Duration(minutes: t.task.minutes)));
+      return ('Task', t.startedAt, t.startedAt.add(Duration(minutes: t.task.minutes)), false);
     }
     return null;
   }
@@ -73,11 +76,12 @@ class _TimerWidgetState extends State<TimerWidget> {
       );
     }
     _tick ??= Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
-    final (label, start, end) = span;
+    final (label, start, end, hidden) = span;
     final now = DateTime.now();
     final left = end == null ? now.difference(start) : end.difference(now);
     final total = end?.difference(start).inSeconds ?? 0;
-    final share = end == null || total <= 0
+    // The ring gives a hidden end away as much as the numbers do.
+    final share = hidden || end == null || total <= 0
         ? 1.0
         : (left.inSeconds / total).clamp(0, 1).toDouble();
     final accent = Theme.of(context).colorScheme.primary;
@@ -101,7 +105,12 @@ class _TimerWidgetState extends State<TimerWidget> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               WidgetHeaderLabel(widget.neutral ? 'TIMER' : label.toUpperCase()),
-              widget.neutral ? Text(text, style: big) : NeonTitle(text, style: big),
+              if (hidden)
+                const MutedText('Time hidden', size: 12)
+              else if (widget.neutral)
+                Text(text, style: big)
+              else
+                NeonTitle(text, style: big),
             ],
           ),
         ),

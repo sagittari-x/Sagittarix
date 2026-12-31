@@ -10,6 +10,7 @@ import 'package:sagittarix_core/sagittarix_core.dart';
 import 'helpers.dart';
 
 const _big = GridSpec(cell: Size(110, 80), cols: 24, rows: 12);
+const _medium = GridSpec(cell: Size(110, 80), cols: 12, rows: 9);
 const _small = GridSpec(cell: Size(110, 80), cols: 5, rows: 3);
 const _v1 = {'phrase', 'progress', 'panic', 'timer', 'tasks', 'domLink', 'slideshow'};
 
@@ -101,6 +102,64 @@ void main() {
     c.place(c.placements.single.moved(0, 0));
     c.grid = _big;
     expect(shown(c), {'tasks', 'phrase'});
+  });
+
+  group('a change on a smaller screen', () {
+    // Saved by 1.1.0 or older: one layout, made on the big screen.
+    const onBig = {'progress': (20, 0), 'timer': (22, 4), 'phrase': (18, 8)};
+    Map<String, (int, int)> at(LayoutController c) => {
+      for (final p in c.placements) p.id: (p.col, p.row),
+    };
+    late LayoutController c;
+
+    setUp(() async {
+      await (await LayoutStore.open()).save([
+        for (final e in onBig.entries) (id: e.key, col: e.value.$1, row: e.value.$2),
+      ]);
+      c = await open(_medium);
+    });
+
+    void move(String id, int col, int row) =>
+        c.place(c.placements.firstWhere((p) => p.id == id).moved(col, row));
+
+    test('moves nothing on the big one', () async {
+      move('timer', 0, 5);
+      expect(at(await open()), onBig);
+      c
+        ..tidy()
+        ..grid = _big;
+      expect(at(c), onBig);
+    });
+
+    test('is still there next time on that screen', () async {
+      move('timer', 0, 5);
+      final small = at(c);
+      c.grid = _big;
+      move('timer', 10, 10);
+      c.grid = _medium;
+      expect(at(c), small);
+      expect(at(await open(_medium)), small);
+    });
+
+    test('adds and removes widgets on every screen', () async {
+      c
+        ..add(_module('panic'))
+        ..remove('timer');
+      final big = at(await open());
+      expect(big.keys, unorderedEquals(['progress', 'phrase', 'panic']));
+      expect((big['progress'], big['phrase']), (onBig['progress'], onBig['phrase']));
+    });
+
+    test('removing the only widget out of reach does not move the others', () async {
+      await (await LayoutStore.open()).save([
+        (id: 'progress', col: 20, row: 0),
+        (id: 'tasks', col: 3, row: 5),
+      ]);
+      c = await open(_medium);
+      move('tasks', 0, 0);
+      c.remove('progress');
+      expect(at(await open()), {'tasks': (3, 5)});
+    });
   });
 
   test('tidy keeps the same widgets, without overlaps', () async {

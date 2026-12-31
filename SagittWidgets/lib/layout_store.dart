@@ -51,9 +51,15 @@ class LayoutStore extends ChangeNotifier {
   /// Settings and counters of one module.
   ModuleData module(String id) => ModuleData(component, id, notifyListeners);
 
-  /// Saved placements, or null before the first save.
-  List<SavedPlacement>? load() {
-    final list = _doc['placements'];
+  /// Saved placements, or null before the first save. With [screen], the ones
+  /// saved by [saveScreen].
+  List<SavedPlacement>? load([String? screen]) {
+    final screens = _doc['screens'];
+    final list = screen == null
+        ? _doc['placements']
+        : screens is Map
+        ? screens[screen]
+        : null;
     if (list is! List) return null;
     return [
       for (final item in list)
@@ -66,9 +72,21 @@ class LayoutStore extends ChangeNotifier {
     ];
   }
 
-  Future<void> save(List<SavedPlacement> placements) => _put('placements', [
+  Future<void> save(List<SavedPlacement> placements) =>
+      _put('placements', _json(placements));
+
+  /// Where the widgets are on a screen of one size, such as '17x12' cells.
+  Future<void> saveScreen(String screen, List<SavedPlacement> placements) {
+    final screens = _doc['screens'];
+    return _put('screens', {
+      if (screens is Map) ...screens,
+      screen: _json(placements),
+    });
+  }
+
+  static List<Map<String, Object>> _json(List<SavedPlacement> placements) => [
     for (final p in placements) {'kind': p.id, 'col': p.col, 'row': p.row},
-  ]);
+  ];
 
   /// Updated from 1.0, which had all its widgets on the desktop.
   bool get fromV1 => _doc['from_v1'] == true;

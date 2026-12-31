@@ -4,7 +4,7 @@ Sagittarix widgets on the Windows desktop. The app is the base, and every widget
 
 ## Use
 
-- The widgets sit on the desktop's icon grid. Drag a widget: the grid appears, and on release the widget jumps to the nearest free cell. Esc cancels.
+- The widgets sit on the desktop's icon grid. Drag a widget: the grid appears, and on release the widget jumps to the nearest free cell. Esc cancels. Each screen size keeps its own layout, so moving widgets over Remote Desktop leaves the big monitor alone.
 - Menu of the icon next to the clock: `Settings…`, `STOP`, `Neutral mode`, `Hide all` (also Ctrl+Alt+H from any app), `Quit`.
 - Settings panel (`Settings…` or the right mouse button on a widget): adding and removing widgets, the settings of each one, autostart, animations, the hide shortcut, the data source, laying everything out again. Changes work right away; X or Esc closes the panel.
 - STOP stops Edge, Mantra and Spiral, silences Inspection until the end of the day (at least 12 hours) and sends `panic` to puppy/kitty. It resets nothing.

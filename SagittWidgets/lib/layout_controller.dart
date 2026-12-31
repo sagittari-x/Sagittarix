@@ -15,16 +15,13 @@ class LayoutController extends ChangeNotifier {
     this.modules, {
     List<SavedPlacement> Function(GridSpec g)? layoutOfV1,
   }) {
-    final saved =
-        _store.load() ?? (_store.fromV1 ? layoutOfV1?.call(_grid) : null);
-    final seen = <String>{};
-    _saved = [
-      for (final s in saved ?? const <SavedPlacement>[])
-        if (modules.where((m) => m.id == s.id).firstOrNull case final m?)
-          if (seen.add(s.id)) Placement(module: m, col: s.col, row: s.row),
-    ];
-    _shown = reflow(_grid, _saved);
-    if (_store.load() == null && _saved.isNotEmpty) _save();
+    _saved = _known(
+      _store.load() ?? (_store.fromV1 ? layoutOfV1?.call(_grid) : null),
+    );
+    _shown = _onThisScreen();
+    if (_store.load() == null && _saved.isNotEmpty) {
+      unawaited(_store.save(_plain(_saved)));
+    }
   }
 
   final LayoutStore _store;
@@ -32,7 +29,8 @@ class LayoutController extends ChangeNotifier {
   /// Every module there is, in the order the settings panel lists them.
   final List<WidgetModule> modules;
 
-  /// Added widgets, including those the current screen has no room for.
+  /// Added widgets, including those the current screen has no room for, and
+  /// where they go on a screen that has no layout of its own yet.
   late List<Placement> _saved;
   late List<Placement> _shown;
   GridSpec _grid;
@@ -41,7 +39,7 @@ class LayoutController extends ChangeNotifier {
   set grid(GridSpec g) {
     if (g.sameAs(_grid)) return;
     _grid = g;
-    _shown = reflow(g, _saved);
+    _shown = _onThisScreen();
     notifyListeners();
   }
 
@@ -60,10 +58,8 @@ class LayoutController extends ChangeNotifier {
     return true;
   }
 
-  void remove(String id) {
-    _saved.removeWhere((p) => p.id == id);
-    _set([for (final p in _shown) if (p.id != id) p]);
-  }
+  void remove(String id) =>
+      _set([for (final p in _shown) if (p.id != id) p], without: id);
 
   /// Moves a widget that is already on the desktop.
   void place(Placement p) => _set([
@@ -82,17 +78,45 @@ class LayoutController extends ChangeNotifier {
     _set(out);
   }
 
-  void _set(List<Placement> shown) {
+  void _set(List<Placement> shown, {String? without}) {
+    // Changes on a screen too small for the saved layout stay on that screen.
+    final (first, rest) = _saved.every(_grid.fits)
+        ? (shown, _saved)
+        : (_saved, shown);
     _saved = [
-      ...shown,
-      for (final p in _saved) if (!shown.any((s) => s.id == p.id)) p,
+      for (final p in first) if (p.id != without) p,
+      for (final p in rest)
+        if (p.id != without && !first.any((f) => f.id == p.id)) p,
     ];
     _shown = shown;
-    _save();
+    unawaited(_store.save(_plain(_saved)));
+    unawaited(_store.saveScreen(_screen, _plain(shown)));
     notifyListeners();
   }
 
-  void _save() => unawaited(
-    _store.save([for (final p in _saved) (id: p.id, col: p.col, row: p.row)]),
-  );
+  String get _screen => '${_grid.cols}x${_grid.rows}';
+
+  /// The added widgets where they last were on a screen of this size, the
+  /// others as in [_saved].
+  List<Placement> _onThisScreen() {
+    final own = _known(_store.load(_screen));
+    return reflow(_grid, [
+      for (final p in own) if (isAdded(p.id)) p,
+      for (final p in _saved) if (!own.any((o) => o.id == p.id)) p,
+    ]);
+  }
+
+  /// Without repeated widgets and those this version does not have.
+  List<Placement> _known(List<SavedPlacement>? saved) {
+    final seen = <String>{};
+    return [
+      for (final s in saved ?? const <SavedPlacement>[])
+        if (modules.where((m) => m.id == s.id).firstOrNull case final m?)
+          if (seen.add(s.id)) Placement(module: m, col: s.col, row: s.row),
+    ];
+  }
+
+  static List<SavedPlacement> _plain(List<Placement> placements) => [
+    for (final p in placements) (id: p.id, col: p.col, row: p.row),
+  ];
 }

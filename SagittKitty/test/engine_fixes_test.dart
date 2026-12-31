@@ -111,10 +111,13 @@ void main() {
         'onboarded': true,
         'xp': 50,
         'global_pause': true,
-        // Paused for an hour, 5 of the 30 minutes in.
+        // Paused for an hour, 4:52 of the 30 minutes in. A whole minute
+        // could show as 24:59.
         'paused_at': _ago(const Duration(hours: 1)),
         'assigned_task_id': 'a',
-        'task_started_at': _ago(const Duration(hours: 1, minutes: 5)),
+        'task_started_at': _ago(
+          const Duration(hours: 1, minutes: 4, seconds: 52),
+        ),
         'tasks': [task],
       }),
     });
@@ -129,7 +132,7 @@ void main() {
     expect(state['xp'], 50);
     expect(state['paused_at'], isNull);
     final started = DateTime.parse(state['task_started_at'] as String);
-    expect(DateTime.now().difference(started).inMinutes, 5);
+    expect(DateTime.now().difference(started).inMinutes, 4);
     await debugSave((data) => data.copyWith(globalPause: true));
     await tester.pumpAndSettle();
     state = await _saved();

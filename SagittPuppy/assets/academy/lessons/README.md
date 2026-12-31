@@ -1,58 +1,57 @@
-# Grafiki do lekcji Akademii
+# Images for Academy lessons
 
-Ten folder jest przeznaczony wyłącznie na grafiki wbudowane w aplikację jako
-zasoby Fluttera. Standardowe kursy mają być importowane jako kompletne pakiety
-`.gbacademy`; ich grafiki powinny znajdować się wewnątrz pakietu, a nie być
-dodawane do zasobów aplikacji.
+This folder is only for images built into the app as Flutter assets. Standard
+courses are meant to be imported as complete `.gbacademy` packages; their images
+should be inside the package, not added to the app's assets.
 
-## Nazewnictwo
+## Naming
 
-Dla wbudowanych grafik używaj formatu:
+For built-in images use the format:
 
 ```text
-<kurs>__<lekcja>__<numer>.<rozszerzenie>
+<course>__<lesson>__<number>.<extension>
 ```
 
-Przykład:
+Example:
 
 ```text
 insertion-mechanics__anal-basics__01.webp
 insertion-mechanics__anal-basics__02.webp
 ```
 
-- `kurs` i `lekcja` to krótkie, jednoznaczne identyfikatory (slugi), a nie
-  wyświetlane tytuły. Pisz małymi literami ASCII; oddzielaj wyrazy myślnikami.
-- Używaj podwójnego podkreślenia (`__`) wyłącznie do oddzielenia kursu,
-  lekcji i numeru grafiki.
-- Numeruj grafiki dla lekcji od `01`, bez pomijania numerów. `01` jest okładką,
-  kolejne numery oznaczają dodatkowe ilustracje.
-- Preferuj format WebP (`.webp`). Dozwolone są także `.png`, `.jpg` i `.jpeg`.
-  Rozszerzenie zapisuj małymi literami.
-- Identyfikatory powinny pozostać niezmienne po zmianie tytułu lekcji. Nie
-  używaj spacji, polskich znaków, dat ani losowych nazw.
+- `course` and `lesson` are short, unambiguous identifiers (slugs), not the
+  displayed titles. Use lowercase ASCII letters; separate words with hyphens.
+- Use a double underscore (`__`) only to separate the course, the lesson and
+  the image number.
+- Number the images of a lesson from `01`, without skipping numbers. `01` is the
+  cover, the following numbers are additional illustrations.
+- Prefer WebP (`.webp`). `.png`, `.jpg` and `.jpeg` are also allowed.
+  Write the extension in lowercase.
+- Identifiers should stay the same when a lesson's title changes. Do not use
+  spaces, non-ASCII characters, dates or random names.
 
-## Grafiki w importowanych kursach
+## Images in imported courses
 
-Pakiet kursu powinien zawierać katalog `media/`. Manifest kursu powinien
-wskazywać ścieżkę każdej grafiki bezpośrednio przy stabilnym identyfikatorze
-lekcji, np. `media/anal-basics__01.webp`. Nazwa pliku jest wskazówką dla osób
-tworzących pakiet, ale to manifest przypisuje grafikę do lekcji. Dzięki temu
-zmiana tytułu lekcji ani kolejności plików nie zmieni ich powiązań.
+A course package should contain a `media/` folder. The course manifest should
+give the path of each image right next to the stable lesson identifier, e.g.
+`media/anal-basics__01.webp`. The file name is a hint for the people who make
+the package, but it is the manifest that assigns an image to a lesson. This way
+neither a changed lesson title nor a changed file order breaks the links.
 
-## Ważne: obecny stan aplikacji
+## Important: the current state of the app
 
-Obecna Akademia obsługuje własne kursy i moduły, ale nie ma jeszcze osobnego
-modelu lekcji, formatu pakietów kursów ani mechanizmu przypisywania i
-wyświetlania ich grafik.
-Dodanie pliku do tego folderu samo w sobie nie pokaże go w aplikacji. Przy
-wdrażaniu widoku lekcji trzeba dodać stabilne identyfikatory kursu i lekcji
-oraz połączyć je z powyższą konwencją nazw. Folder jest już zadeklarowany jako
-zasób Flutter, więc dodane tu pliki graficzne będą dołączane do aplikacji.
-To inne zastosowanie niż media kursów importowanych po instalacji.
+The current Academy supports custom courses and modules, but it does not yet have
+a separate lesson model, a course package format or a mechanism for assigning and
+showing their images.
+Adding a file to this folder does not by itself show it in the app. When the
+lesson view is built, stable course and lesson identifiers have to be added and
+connected with the naming convention above. The folder is already declared as a
+Flutter asset, so image files added here will be bundled with the app.
+This is a different use than the media of courses imported after installation.
 
-## Struktura użyta na stronie referencyjnej
+## Structure used on the reference site
 
-Strona Akademii prezentuje wybór kierunku, zakładki kursów, numerowaną listę
-modułów oraz sekcję egzaminów końcowych. W naszej aplikacji istnieje na razie
-tylko katalog kursów i modułów; kierunki, lekcje, egzaminy i widok grafik
-pozostają do zaprojektowania.
+The Academy site shows a choice of track, course tabs, a numbered list of
+modules and a final exams section. Our app so far has only a catalog of courses
+and modules; tracks, lessons, exams and the image view still have to be
+designed.

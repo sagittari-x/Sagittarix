@@ -1,104 +1,104 @@
-# SagittWidgets: baza, moduły i panel opcji — projekt
+# SagittWidgets: base, modules and the settings panel — design
 
-Data: 2026-12-30 · Status: zaakceptowany 2026-12-30 · Rozszerza: `2026-11-25-sagittwidgets-design.md`
+Date: 2026-12-30 · Status: approved 2026-12-30 · Extends: `2026-11-25-sagittwidgets-design.md`
 
-## Po co
+## Why
 
-Autor chce skupić się na widgetach: aplikacja ma być tylko bazą, a każdy widget modułem, który można dodać i usunąć. Z menu ikony przy zegarze ma się otwierać szerszy panel, w którym łatwo zmienia się ustawienia. Do tego nowe widgety w tonie trenera/właściciela, przydatne także wtedy, gdy Puppy i Kitty nie ma na komputerze.
+The author wants to focus on the widgets: the app should be only a base, and every widget a module that can be added and removed. The menu of the icon next to the clock should open a wider panel where settings are easy to change. On top of that, new widgets in the tone of a trainer/owner, useful also when Puppy and Kitty are not on the computer.
 
-## Cele
+## Goals
 
-- Baza nie zna żadnego konkretnego widgetu. Nowy widget = jeden plik i jeden wpis na liście modułów.
-- Panel opcji: dodawanie i usuwanie widgetów, ustawienia każdego z nich, ustawienia ogólne.
-- Sześć nowych modułów działających samodzielnie: Edge, Permission, Denial, Inspection, Mantra, Spiral.
-- STOP zawsze pod ręką, także bez widgetu Stop i bez Puppy/Kitty.
+- The base knows no specific widget. A new widget = one file and one entry in the list of modules.
+- Settings panel: adding and removing widgets, the settings of each one, general settings.
+- Six new modules that work on their own: Edge, Permission, Denial, Inspection, Mantra, Spiral.
+- STOP always at hand, also without the Stop widget and without Puppy/Kitty.
 
-## Poza zakresem
+## Out of scope
 
-- Widgety pobierane osobno, od innych autorów, własne skórki.
-- Dwa egzemplarze tego samego widgetu.
-- Lock, Verdict i Marks (wymagają Puppy lub Kitty): następny etap.
-- Zmiany w Puppy, Kitty, Dom i Browser.
+- Widgets downloaded separately, by other authors, custom skins.
+- Two copies of the same widget.
+- Lock, Verdict and Marks (they need Puppy or Kitty): the next stage.
+- Changes in Puppy, Kitty, Dom and Browser.
 
-## Czego nie wolno zepsuć
+## What must not break
 
-- Obecny układ po aktualizacji zostaje. **Uwaga:** wersja 1.0.0 zapisuje układ dopiero po pierwszym przeciągnięciu, więc istniejąca instalacja może nie mieć żadnego zapisu. Taka instalacja dostaje siedem obecnych widgetów, a nie pusty pulpit.
-- Widget nadal niczego nie zapisuje w danych innych aplikacji.
-- STOP zawsze wygrywa i nigdy nic nie kosztuje.
-- W trybie neutralnym nie ma dosadnych treści.
+- The current layout stays after an update. **Note:** version 1.0.0 saves the layout only after the first drag, so an existing installation may have no saved layout at all. Such an installation gets the seven current widgets, not an empty desktop.
+- A widget still writes nothing into the data of other apps.
+- STOP always wins and never costs anything.
+- There is no explicit content in neutral mode.
 
-## Podejścia
+## Approaches
 
-**Moduły**
+**Modules**
 
-| Podejście | Za | Przeciw |
+| Approach | For | Against |
 |---|---|---|
-| **A. Wszystkie moduły w jednym programie, włączane w panelu** (moja propozycja) | Jeden proces, wspólne dane i animacje, mały instalator | Nowy widget wymaga nowej wersji programu |
-| B. Każdy widget osobno instalowany | Prawdziwa niezależność | Flutter nie dograje kodu do gotowego programu, więc każdy widget byłby osobnym procesem (obecny zajmuje ok. 150 MB) |
+| **A. All modules in one program, switched on in the panel** (my proposal) | One process, shared data and animations, a small installer | A new widget needs a new version of the program |
+| B. Every widget installed separately | Real independence | Flutter cannot load code into a finished program, so every widget would be a separate process (the current one takes about 150 MB) |
 
 **Panel**
 
-| Podejście | Za | Przeciw |
+| Approach | For | Against |
 |---|---|---|
-| **A. Panel w tym samym oknie, które na ten czas wychodzi na wierzch i przyjmuje klawiaturę** (moja propozycja) | Jedna kopia ustawień, zmiany widać od razu na widgetach | Póki panel jest otwarty, widgety też są nad innymi oknami |
-| B. Osobny proces z ustawieniami | Zwykłe okno Windows | Każdy proces trzyma ustawienia w pamięci i zapisuje całość, więc nadpisywałyby się nawzajem |
-| C. Rozbudowane menu przy zegarze | Najmniej pracy | Nie zmieści suwaków, list ani tekstów; autor chce szerszego panelu |
+| **A. The panel in the same window, which comes to the front for that time and accepts the keyboard** (my proposal) | One copy of the settings, changes visible on the widgets right away | While the panel is open, the widgets are above other windows too |
+| B. A separate process with the settings | An ordinary Windows window | Each process keeps the settings in memory and saves the whole, so they would overwrite each other |
+| C. An extended menu next to the clock | The least work | It has no room for sliders, lists or texts; the author wants a wider panel |
 
-## Projekt
+## Design
 
-### Baza
+### Base
 
-Okno pulpitu, siatka i przeciąganie, menu przy zegarze, panel, tryb neutralny, ukrywanie, odczyt danych aplikacji, STOP.
+The desktop window, the grid and dragging, the menu next to the clock, the panel, neutral mode, hiding, reading the apps' data, STOP.
 
-### Moduł
+### Module
 
-Opisuje siebie: identyfikator, nazwa, jedno zdanie opisu, ikona, rozmiar w polach, czego potrzebuje (nic / Puppy lub Kitty / Dom / Browser), kolor, lista ustawień i wygląd. Identyfikatory siedmiu obecnych widgetów zostają takie jak w zapisanych układach.
+It describes itself: identifier, name, a one-sentence description, icon, size in cells, what it needs (nothing / Puppy or Kitty / Dom / Browser), color, a list of settings and its look. The identifiers of the seven current widgets stay as they are in the saved layouts.
 
-- Dodany moduł trafia na najbliższe wolne miejsce. Gdy miejsca brak, panel mówi to wprost i nic nie zmienia.
-- Usunięty moduł przestaje działać w tle. Jego ustawienia i liczniki zostają.
-- Świeża instalacja zaczyna od pustego pulpitu z otwartym panelem.
+- An added module goes to the nearest free place. When there is no room, the panel says so plainly and changes nothing.
+- A removed module stops working in the background. Its settings and counters stay.
+- A fresh installation starts with an empty desktop and the panel open.
 
-### Menu przy zegarze
+### Menu next to the clock
 
-`Settings…` · `STOP` · `Neutral mode` · `Hide all` · `Quit`. Źródło danych, autostart i układanie przechodzą do panelu. Prawy przycisk na widgecie: `Settings…` i `Remove`.
+`Settings…` · `STOP` · `Neutral mode` · `Hide all` · `Quit`. The data source, autostart and tidying move to the panel. The right mouse button on a widget: `Settings…` and `Remove`.
 
-### Panel opcji
+### Settings panel
 
-Szkic układu zatwierdzany razem z tym dokumentem; wygląd jak w innych aplikacjach Sagittarix (ciemne szkło, akcent).
+The layout sketch is approved together with this document; the look is the same as in the other Sagittarix apps (dark glass, accent).
 
-- **Widgets:** po lewej lista modułów z przełącznikiem i rozmiarem, po prawej ustawienia wybranego. Ta lista zastępuje osobną galerię.
-- **General:** autostart, tryb neutralny, animacje, skrót ukrywania (do zmiany), źródło danych (Puppy/Kitty), `Tidy up the layout` (układa dodane widgety od nowa, niczego nie dodaje ani nie usuwa).
-- Zmiany działają od razu, bez przycisku „Zapisz”. Panel można przesuwać; zamyka go X lub Esc. Po zamknięciu okno wraca pod inne okna i oddaje klawiaturę.
-- STOP jest też w panelu.
+- **Widgets:** on the left a list of modules with a switch and the size, on the right the settings of the chosen one. This list replaces a separate gallery.
+- **General:** autostart, neutral mode, animations, the hide shortcut (changeable), the data source (Puppy/Kitty), `Tidy up the layout` (lays out the added widgets again, adds and removes nothing).
+- Changes work right away, without a “Save” button. The panel can be moved; X or Esc closes it. After closing, the window goes back under other windows and gives the keyboard back.
+- STOP is in the panel too.
 
-### Nowe moduły
+### New modules
 
-| Moduł | Działanie | Ustawienia (domyślnie) |
+| Module | What it does | Settings (default) |
 |---|---|---|
-| Edge 3×2 | Na zmianę „go” i „hands off” w losowych odstępach. Przycisk „I'm on the edge” zalicza krawędź i wymusza przerwę. Po czasie lub po celu koniec. | długość 5–60 min (20), go do 90 s (60), przerwa od 10 s (20), cel 1–15 (5) |
-| Permission 2×2 | Pytanie „May I cum?” i losowa odpowiedź: nie / najpierw krawędzie / zmarnuj / tak. „Nie” blokuje pytanie. | szansa na „tak” 0–100% (10), blokada 1–12 h (4) |
-| Denial 2×2 | Dni od ostatniego orgazmu i rekord. Przyznanie się wymaga potwierdzenia i zeruje licznik. | brak |
-| Inspection 2×2 | Wezwanie o losowej porze, potwierdzenie na czas. Liczy zaliczone i przegapione, bez kar. | godziny (18–23), wezwań dziennie 1–6 (3), czas 20–180 s (60), teksty |
-| Mantra 3×2 | Przytrzymaj i powtórz na głos; licznik do kompletu. | powtórzeń 5–100 (20), przytrzymanie 2–10 s (3), teksty |
-| Spiral 3×3 | Spirala ze zdaniami w środku. Przy pierwszym włączeniu ostrzeżenie o migotaniu, jak w transie w rdzeniu. | tempo 1–10 (4), koniec po 5–60 min (15), teksty |
+| Edge 3×2 | Alternates “go” and “hands off” at random intervals. The “I'm on the edge” button counts an edge and forces a break. It ends after the time or the goal. | length 5–60 min (20), go up to 90 s (60), break from 10 s (20), goal 1–15 (5) |
+| Permission 2×2 | The question “May I cum?” and a random answer: no / edges first / ruin it / yes. “No” locks the question. | chance of “yes” 0–100% (10), lock 1–12 h (4) |
+| Denial 2×2 | Days since the last orgasm and the record. Confessing needs a confirmation and resets the counter. | none |
+| Inspection 2×2 | A call at a random time, to be confirmed in time. Counts passed and missed ones, without penalties. | hours (18–23), calls per day 1–6 (3), time 20–180 s (60), texts |
+| Mantra 3×2 | Hold and repeat aloud; a counter up to the full set. | repetitions 5–100 (20), hold 2–10 s (3), texts |
+| Spiral 3×3 | A spiral with sentences in the middle. The first time it is turned on, a flicker warning, as in the core's trance. | tempo 1–10 (4), end after 5–60 min (15), texts |
 
-- Teksty wbudowane są po angielsku, dosadne, w tonie właściciela. Własne listy edytuje się w panelu.
-- Tryb neutralny: nazwy i treści zakryte, Inspection milczy.
-- Wezwanie Inspection pokazuje się nad innymi oknami, ale nie zabiera klawiatury. Na początku widać tylko „You're being called”; polecenie pojawia się po `Report`.
-- Inspection milczy także przy pełnym ekranie i ukrytych widgetach. Przegapione wtedy wezwania się nie liczą.
-- Ukrycie widgetów wstrzymuje Edge, Mantrę i Spiral.
-- Przy wyłączonych animacjach spirala stoi, a zdania nadal się zmieniają.
+- The built-in texts are in English, explicit, in the owner's tone. Your own lists are edited in the panel.
+- Neutral mode: names and content covered, Inspection is silent.
+- An Inspection call appears above other windows but does not take the keyboard. At first only “You're being called” is visible; the order appears after `Report`.
+- Inspection is also silent in full screen and when the widgets are hidden. Calls missed then do not count.
+- Hiding the widgets pauses Edge, Mantra and Spiral.
+- With animations turned off the spiral stands still, and the sentences still change.
 
 ### STOP
 
-Zatrzymuje na miejscu Edge, Mantrę i Spiral, wycisza Inspection do końca dnia (i co najmniej na 12 godzin, bo północ bywa za chwilę) i wysyła `panic` do Puppy/Kitty, gdy jest skąd. Działa z widgetu, menu i panelu. Niczego nie zeruje i nie zalicza jako porażki.
+Stops Edge, Mantra and Spiral on the spot, silences Inspection until the end of the day (and for at least 12 hours, because midnight may be close) and sends `panic` to Puppy/Kitty when there is one to send to. It works from the widget, the menu and the panel. It resets nothing and counts nothing as a failure.
 
-## Zostawione budowniczemu
+## Left to the builder
 
-- Jak rozpoznać istniejącą instalację 1.0.0 bez zapisanego układu.
-- Technika wyniesienia okna na wierzch i oddania klawiatury po zamknięciu panelu.
-- Podział na pliki i testy: lista modułów, zachowanie układu po aktualizacji, dodawanie i usuwanie, logika czasu i losowania, STOP.
+- How to recognize an existing 1.0.0 installation without a saved layout.
+- The technique of bringing the window to the front and giving the keyboard back after the panel closes.
+- The split into files and tests: the list of modules, keeping the layout after an update, adding and removing, time and draw logic, STOP.
 
-## Sprawdzenie i wydanie
+## Checking and release
 
-Testy lokalnie. Program buduje GitHub Actions, bo na komputerze autora nie ma narzędzi do budowania. Panel, klawiaturę i kolejność okien trzeba sprawdzić na zbudowanej wersji. Wydanie: `widgets-v1.1.0`.
+Tests locally. GitHub Actions builds the program, because the author's computer has no build tools. The panel, the keyboard and the window order have to be checked on a built version. Release: `widgets-v1.1.0`.

@@ -17,39 +17,39 @@
     </marker>
   </defs>
   <rect width="960" height="560" rx="18" fill="url(#bg)"/>
-  <text x="480" y="44" text-anchor="middle" fill="#f5f3ff" font-size="24" font-weight="700">Ekosystem Sagittarix</text>
-  <text x="480" y="70" text-anchor="middle" fill="#a78bfa" font-size="14">pięć aplikacji Flutter · jeden pakiet sagittarix_core · jedna lokalna baza</text>
+  <text x="480" y="44" text-anchor="middle" fill="#f5f3ff" font-size="24" font-weight="700">The Sagittarix ecosystem</text>
+  <text x="480" y="70" text-anchor="middle" fill="#a78bfa" font-size="14">five Flutter apps · one sagittarix_core package · one local database</text>
 
   <!-- apps -->
   <g font-size="15" font-weight="700" text-anchor="middle">
     <g>
       <rect x="30" y="100" width="168" height="96" rx="14" fill="#1e1030" stroke="#ec4899" stroke-width="2" filter="url(#glow)"/>
       <text x="114" y="138" fill="#fbcfe8">sagitt.puppy</text>
-      <text x="114" y="160" fill="#f9a8d4" font-size="12" font-weight="400">trener zadań i postępów</text>
+      <text x="114" y="160" fill="#f9a8d4" font-size="12" font-weight="400">task and progress trainer</text>
       <text x="114" y="178" fill="#9d8cbf" font-size="11" font-weight="400">Windows · Android · web</text>
     </g>
     <g>
       <rect x="216" y="100" width="168" height="96" rx="14" fill="#1e1030" stroke="#f472b6" stroke-width="2" filter="url(#glow)"/>
       <text x="300" y="138" fill="#fbcfe8">sagitt.kitty</text>
-      <text x="300" y="160" fill="#f9a8d4" font-size="12" font-weight="400">wersja dla kobiet</text>
+      <text x="300" y="160" fill="#f9a8d4" font-size="12" font-weight="400">version for women</text>
       <text x="300" y="178" fill="#9d8cbf" font-size="11" font-weight="400">Windows · Android · web</text>
     </g>
     <g>
       <rect x="402" y="100" width="168" height="96" rx="14" fill="#1e1030" stroke="#ef4444" stroke-width="2" filter="url(#glow)"/>
       <text x="486" y="138" fill="#fecaca">Sagitt.Dom</text>
-      <text x="486" y="160" fill="#fca5a5" font-size="12" font-weight="400">pilot Doma do huba suba</text>
+      <text x="486" y="160" fill="#fca5a5" font-size="12" font-weight="400">the Dom's remote control</text>
       <text x="486" y="178" fill="#9d8cbf" font-size="11" font-weight="400">Android · Windows</text>
     </g>
     <g>
       <rect x="588" y="100" width="168" height="96" rx="14" fill="#101a30" stroke="#22d3ee" stroke-width="2" filter="url(#glow)"/>
       <text x="672" y="138" fill="#cffafe">SagittBrowser</text>
-      <text x="672" y="160" fill="#67e8f9" font-size="12" font-weight="400">przeglądarka booru</text>
+      <text x="672" y="160" fill="#67e8f9" font-size="12" font-weight="400">booru browser</text>
       <text x="672" y="178" fill="#9d8cbf" font-size="11" font-weight="400">Windows · Android · web</text>
     </g>
     <g>
       <rect x="774" y="100" width="156" height="96" rx="14" fill="#1a1030" stroke="#a855f7" stroke-width="2" filter="url(#glow)"/>
       <text x="852" y="138" fill="#e9d5ff">Sagitt.Velvet</text>
-      <text x="852" y="160" fill="#d8b4fe" font-size="12" font-weight="400">portal randkowy (demo)</text>
+      <text x="852" y="160" fill="#d8b4fe" font-size="12" font-weight="400">dating portal (demo)</text>
       <text x="852" y="178" fill="#9d8cbf" font-size="11" font-weight="400">web · Android</text>
     </g>
   </g>
@@ -68,11 +68,11 @@
   <text x="480" y="322" text-anchor="middle" fill="#f5f3ff" font-size="18" font-weight="700">sagittarix_core</text>
   <g font-size="12" fill="#ddd6fe" text-anchor="middle">
     <text x="295" y="352">store · SQLite</text>
-    <text x="295" y="370" fill="#9d8cbf">baza wspólna</text>
-    <text x="420" y="352">ui · motyw neon</text>
-    <text x="420" y="370" fill="#9d8cbf">szkło, okno bez ramki</text>
+    <text x="295" y="370" fill="#9d8cbf">shared database</text>
+    <text x="420" y="352">ui · neon theme</text>
+    <text x="420" y="370" fill="#9d8cbf">glass, frameless</text>
     <text x="545" y="352">sync · LAN</text>
-    <text x="545" y="370" fill="#9d8cbf">AES-GCM, parowanie</text>
+    <text x="545" y="370" fill="#9d8cbf">AES-GCM, pairing</text>
     <text x="668" y="352">toys</text>
     <text x="668" y="370" fill="#9d8cbf">Lovense, Intiface</text>
     <text x="480" y="390" fill="#a78bfa">shared collections · profile cards · reminders · library · funscript</text>
@@ -87,5 +87,5 @@
     <text x="100" y="40" text-anchor="middle" fill="#f5f3ff" font-size="13" font-weight="700">sagittarix.db</text>
     <text x="100" y="58" text-anchor="middle" fill="#a78bfa" font-size="11">%APPDATA%\Sagittarix · WAL</text>
   </g>
-  <text x="480" y="540" text-anchor="middle" fill="#6b5b8a" font-size="11">Tabele: sagittarix_* (wspólne) · puppy_* · kitty_* · browser_* — każda aplikacja pisze tylko do swoich.</text>
+  <text x="480" y="540" text-anchor="middle" fill="#6b5b8a" font-size="11">Tables: sagittarix_* (shared) · puppy_* · kitty_* · browser_* — every app writes only to its own.</text>
 </svg>

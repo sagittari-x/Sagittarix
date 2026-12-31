@@ -1,346 +1,346 @@
-# Sagittarix: plan kolejnych wdrożeń
+# Sagittarix: plan for the next steps
 
-Stan na 2026-11-23. Pełna analiza: kod, historia gita i graf kodu z graphify (`graphify-out/`, zbudowany z commitu `baaa9ba`).
-Lista błędów P0–P3 jest w `docs/ANALIZA.md`, plan samego sagitt.puppy z rundami G i H w `SagittPuppy/PLAN.md`.
+As of 2026-11-23. Full analysis: the code, the git history and the code graph from graphify (`graphify-out/`, built from commit `baaa9ba`).
+The list of P0–P3 issues is in `docs/ANALYSIS.md`, the plan of sagitt.puppy itself with rounds G and H in `SagittPuppy/PLAN.md`.
 
-> **⏸ Wstrzymane od 2026-11-25:** dalsze zmiany w sagitt.puppy, sagitt.kitty, Sagitt.Dom i SagittBrowser. Ich otwarte plany (K1, B, W, reszta P1-6 i P1-14, decyzje z sekcji 3) są do wdrożenia w przyszłości. Bez zmian zostają Velvet i sam rdzeń poza tymi planami.
+> **⏸ On hold since 2026-11-25:** further changes in sagitt.puppy, sagitt.kitty, Sagitt.Dom and SagittBrowser. Their open plans (K1, B, W, the rest of P1-6 and P1-14, the decisions from section 3) are to be implemented in the future. Velvet and the core itself, outside those plans, are not affected.
 
-## 1. Stan w liczbach
+## 1. Status in numbers
 
-| Pakiet | Wersja | Kod w `lib/` | Testy (pliki / przypadki) | Stan |
+| Package | Version | Code in `lib/` | Tests (files / cases) | Status |
 |---|---|---|---|---|
-| `sagittarix_core` | 1.0.0 | 11 311 linii, 36 plików | 15 / 73 | biblioteka |
-| sagitt.puppy | 0.3.0+3 | 21 581 linii, 6 plików (`main.dart` 18 831) | 4 / 14 | działa |
-| sagitt.kitty | 0.1.0+1 | 21 195 linii, 5 plików (`main.dart` 18 848) | 6 / 24 | działa |
-| Sagitt.Dom | 0.1.0+1 | 4 749 linii, 16 plików | 2 / 8 | D1–D3 gotowe, bez testu na urządzeniach |
-| SagittBrowser | 1.0.0+1 | 12 976 linii, 35 plików | 24 / 125 | działa |
-| Sagitt.Velvet | 0.1.0+1 | 7 708 linii, 23 pliki | 7 / 42 | makieta na danych demo |
+| `sagittarix_core` | 1.0.0 | 11,311 lines, 36 files | 15 / 73 | library |
+| sagitt.puppy | 0.3.0+3 | 21,581 lines, 6 files (`main.dart` 18,831) | 4 / 14 | works |
+| sagitt.kitty | 0.1.0+1 | 21,195 lines, 5 files (`main.dart` 18,848) | 6 / 24 | works |
+| Sagitt.Dom | 0.1.0+1 | 4,749 lines, 16 files | 2 / 8 | D1–D3 ready, not tested on devices |
+| SagittBrowser | 1.0.0+1 | 12,976 lines, 35 files | 24 / 125 | works |
+| Sagitt.Velvet | 0.1.0+1 | 7,708 lines, 23 files | 7 / 42 | mockup on demo data |
 
-- Przypadki testowe policzone wyszukiwaniem `test(` i `testWidgets(`, więc liczby są przybliżone. Testów nie uruchamiałem lokalnie, pilnuje ich CI (`.github/workflows/ci.yml`: analyze i testy sześciu pakietów na Windows).
-- Graf kodu: 7 912 węzłów, 10 538 krawędzi, 319 społeczności, **brak cykli importów**. Największe społeczności to nadal dwa pliki `main.dart`, co potwierdza, że głównym długiem jest monolit Puppy/Kitty.
-- Wydzielanie do rdzenia działa: `main.dart` puppy spadł z 22 182 do 18 831 linii, a kitty z 21 670 do 18 848. Oba pliki różnią się dziś w ok. 2 100 liniach (`diff`), czyli nadal są w ~90% wspólne.
+- The test cases were counted by searching for `test(` and `testWidgets(`, so the numbers are approximate. I did not run the tests locally; CI looks after them (`.github/workflows/ci.yml`: analyze and tests of six packages on Windows).
+- Code graph: 7,912 nodes, 10,538 edges, 319 communities, **no import cycles**. The largest communities are still the two `main.dart` files, which confirms that the main debt is the Puppy/Kitty monolith.
+- Moving code into the core works: puppy's `main.dart` went from 22,182 to 18,831 lines, and kitty's from 21,670 to 18,848. The two files now differ in about 2,100 lines (`diff`), so they are still ~90% the same.
 
-## 2. Najważniejsze teraz
+## 2. Most important now
 
-1. **Scalić gałąź `sagittarix-shared-heatmap` do `main`.** Ma ponad 60 commitów, których nie ma w `main`: cały Sagitt.Dom D1–D3, P0-1, P0-5, P0-6, P0-9, CI, Browser 2026-11-20 i Velvet U-8. Nowe funkcje z sekcji N i szybkie poprawki z 2026-11-23 też są na tej gałęzi.
-2. **Test na urządzeniach.** Nic z poniższego nie było uruchomione na sprzęcie:
-   - Kotlin: `HubKeepAliveService` (hub w tle), ukrywanie podglądu na liście ostatnich, WorkManager w Browserze;
-   - parowanie Doma telefon ↔ komputer w obie strony, firewall Windows przy pierwszym hubie, hub na telefonie suba;
-   - polecenia Doma, zabawka na żywo, zdjęcia dowodowe;
-   - Browser: migracja do wspólnej bazy, autoodtwarzanie, `order:` na Danbooru bez konta;
-   - wideo, eksport do folderu i synchronizacja kluczy między dwoma urządzeniami (z etapu 0).
-3. **Szybkie błędy** (szczegóły w `docs/ANALIZA.md`):
-   - ☑ **P1-7** (2026-11-23): `SyncService` sprawdza wynik `apply()`. Hub po nieudanym zapisie odpowiada 500, a urządzenie zgłasza błąd i nie przesuwa bazy, więc następna synchronizacja próbuje ponownie. Test w `sagittarix_core/test/sync_service_test.dart`;
-   - ☑ **P1-5** (2026-11-23): przypomnienie o końcu blokady (Puppy) i odmowy (Kitty) w trybie neutralnym brzmi „Your timer has ended.”. Teksty w samej aplikacji bez zmian;
-   - ☑ **P1-2** (2026-11-23): przy wyłączonych animacjach kreator Puppy/Kitty i feed Library przechodzą `jumpToPage`;
-   - ☑ **Web Puppy/Kitty** (2026-11-23): hash miniatur w `library.dart` nie ma już 64-bitowych literałów, a wynik na Androidzie i Windows jest identyczny. Build web niesprawdzony, bo mogą być inne blokery;
-   - **P1-10** (`SagittVelvet/lib/widgets/profile_card.dart:208`) i **P2-8** (`SagittVelvet/lib/data/demo_seed.dart:686`) są nadal otwarte.
-4. ◐ **P1-6, neutralny znacznik w sieci** (2026-11-24). Huby ogłaszają się jako `LSYNC-A` (Puppy) i `LSYNC-B` (Kitty), `/hello` podaje `lan-sync`. Nowy hub nie odpowiada na `GOODBOY` / `SAGITTKITTY`, ale klienci (Dom i telefony) wciąż o nie pytają (`legacyDiscoveryTags`, `SubHubKind.legacyTag`), więc znajdują starsze huby. Starszy klient nie znajdzie nowego huba, adres trzeba wpisać ręcznie. Otwarte: odpowiadać tylko w trybie parowania. Stare znaczniki można usunąć, gdy żadne urządzenie nie będzie miało starej wersji.
+1. **Merge the branch `sagittarix-shared-heatmap` into `main`.** It has over 60 commits that are not in `main`: all of Sagitt.Dom D1–D3, P0-1, P0-5, P0-6, P0-9, CI, Browser 2026-11-20 and Velvet U-8. The new features from section N and the quick fixes from 2026-11-23 are on this branch too.
+2. **Test on devices.** Nothing below has been run on hardware:
+   - Kotlin: `HubKeepAliveService` (hub in the background), hiding the preview in the recents list, WorkManager in Browser;
+   - pairing Dom phone ↔ computer both ways, the Windows firewall at the first hub, a hub on the sub's phone;
+   - the Dom's commands, the live toy, proof photos;
+   - Browser: migration to the shared database, autoplay, `order:` on Danbooru without an account;
+   - video, export to a folder and key sync between two devices (from stage 0).
+3. **Quick bugs** (details in `docs/ANALYSIS.md`):
+   - ☑ **P1-7** (2026-11-23): `SyncService` checks the result of `apply()`. After a failed save the hub answers 500, and the device reports an error and does not move the base, so the next sync tries again. Test in `sagittarix_core/test/sync_service_test.dart`;
+   - ☑ **P1-5** (2026-11-23): the reminder about the end of a lock (Puppy) and a denial (Kitty) reads “Your timer has ended.” in neutral mode. The texts in the app itself are unchanged;
+   - ☑ **P1-2** (2026-11-23): with animations turned off the Puppy/Kitty wizard and the Library feed move with `jumpToPage`;
+   - ☑ **Puppy/Kitty web** (2026-11-23): the thumbnail hash in `library.dart` no longer has 64-bit literals, and the result on Android and Windows is identical. The web build was not checked, because there may be other blockers;
+   - **P1-10** (`SagittVelvet/lib/widgets/profile_card.dart:208`) and **P2-8** (`SagittVelvet/lib/data/demo_seed.dart:686`) are still open.
+4. ◐ **P1-6, a neutral marker on the network** (2026-11-24). Hubs announce themselves as `LSYNC-A` (Puppy) and `LSYNC-B` (Kitty), `/hello` gives `lan-sync`. A new hub does not answer `GOODBOY` / `SAGITTKITTY`, but the clients (Dom and phones) still ask for them (`legacyDiscoveryTags`, `SubHubKind.legacyTag`), so they find older hubs. An older client will not find a new hub; the address has to be typed in by hand. Open: answer only in pairing mode. The old markers can be removed once no device runs an old version.
 
-## 3. Decyzje dla autora
+## 3. Decisions for the author
 
-Te punkty zmieniają istniejące działanie albo treść, więc czekają na decyzję:
+These items change existing behavior or content, so they wait for a decision:
 
-- **P0-4, keyholder solo bez limitów.** Dom ma limit 12 h dziennie (`dom_inbox.dart:85`, `dailyAddCap`), ale sesja solo nadal nie ma dziennego ani całkowitego limitu doliczanego czasu, twardego maksimum sesji ani ciszy nocnej dla przydziałów, kar i wygaśnięć. Cisza nocna istnieje tylko dla fraz (`phrase_quiet_*`).
-- **U-2, tryb Strict** jednym przełącznikiem.
-- **P1-3 i P1-4**: reset nie usuwa wszystkiego i wraca przez synchronizację.
-- **U-9**: słowo „Fag” w 2 zadaniach puppy.
-- **Identyfikator puppy na Androidzie:** `applicationId` to `app.goodboy.trainer`, a `namespace` i pakiet Kotlina to `com.example.boy_trainer`. Zmiana `applicationId` oznacza nową instalację obok starej i utratę danych bez migracji. Sam `namespace` można zmienić bez tego skutku.
+- **P0-4, solo keyholder without limits.** Dom has a limit of 12 h a day (`dom_inbox.dart:85`, `dailyAddCap`), but a solo session still has no daily or total limit on added time, no hard session maximum and no quiet hours for assignments, penalties and expiries. Quiet hours exist only for phrases (`phrase_quiet_*`).
+- **U-2, Strict mode** with one switch.
+- **P1-3 and P1-4**: a reset does not remove everything and comes back through sync.
+- **U-9**: the word “Fag” in 2 puppy tasks.
+- **Puppy's identifier on Android:** `applicationId` is `app.goodboy.trainer`, while `namespace` and the Kotlin package are `com.example.boy_trainer`. Changing `applicationId` means a new installation next to the old one and data loss without a migration. The `namespace` alone can be changed without that effect.
 
-## 4. Wspólny silnik (K1) ◐ ⏸ do wdrożenia w przyszłości
+## 4. Shared engine (K1) ◐ ⏸ to be implemented in the future
 
-Cel: jedna poprawka silnika zamiast dwóch. Treść (zadania, frazy, kursy, akademie, sesje) zostaje w aplikacjach.
+Goal: one engine fix instead of two. The content (tasks, phrases, courses, academies, sessions) stays in the apps.
 
-**Już w `sagittarix_core`:**
-- zabawki: Lovense, Intiface, `ToyHub`, panele, `Funscript`, `ToySafety` (`toys.dart`);
-- synchronizacja LAN w całości: scalanie, szyfrowanie, parowanie, `SyncService`, `SyncSettingsPanel` (`lan_sync.dart`);
-- klocki UI (`GlassSurface`, `PillTabs` i inne) z aliasami w aplikacjach;
-- Library (`library.dart`) z `LibrarySettings` i `LibraryHost`;
-- przypomnienia (`reminders.dart`);
-- heatmapa aktywności (`ActivityHeatmap`);
+**Already in `sagittarix_core`:**
+- toys: Lovense, Intiface, `ToyHub`, panels, `Funscript`, `ToySafety` (`toys.dart`);
+- all of LAN sync: merging, encryption, pairing, `SyncService`, `SyncSettingsPanel` (`lan_sync.dart`);
+- UI building blocks (`GlassSurface`, `PillTabs` and others) with aliases in the apps;
+- Library (`library.dart`) with `LibrarySettings` and `LibraryHost`;
+- reminders (`reminders.dart`);
+- the activity heatmap (`ActivityHeatmap`);
 - Dom: `SubStatus`, `DomCommand`, `DomInbox`, `DomLink`, `DomAccessPanel` (`dom_link.dart`).
 
-**Zostało:**
-- wyzwania i sklep (krok 2d);
-- `profile_card_share.dart`, dopiero razem z modelem trofeów, bo katalogi trofeów się różnią;
-- potem większe sekcje: zadania i losowanie, sesje chastity/denial, keyholder. Każda przez własny interfejs danych, jak Library.
+**Remaining:**
+- challenges and the shop (step 2d);
+- `profile_card_share.dart`, only together with the trophy model, because the trophy catalogs differ;
+- then the larger sections: tasks and the draw, chastity/denial sessions, keyholder. Each through its own data interface, like Library.
 
-Wspólnej blokady PIN-em nie budujemy (decyzja z 2026-11-20): blokadę aplikacji daje Android. Istniejący PIN i biometria w Puppy/Kitty zostają, jak są.
+We are not building a shared PIN lock (decision of 2026-11-20): Android provides the app lock. The existing PIN and biometrics in Puppy/Kitty stay as they are.
 
-## 5. Aplikacje
+## 5. Apps
 
-### sagitt.puppy i sagitt.kitty ⏸ do wdrożenia w przyszłości
-- Zrobione: K2 (grafiki), K3 (logo stron), K4 (cele w Kitten Academy), T (ton tekstów), U-1, U-4, U-5, U-6, P0-3, P0-5.
-- Foldery z Browsera działają jako źródło Library w obu aplikacjach, bo Library i `SharedCollections` są w rdzeniu. Do sprawdzenia na urządzeniu w Kitty.
-- Otwarte: P1-15 (filtr sytuacji przy losowaniu), P1-16 (godziny bez zadań), P2-12 (profil granic), P2-3 (pełny zapis stanu na wątku UI), P2-4 (zdjęcie w cache), P2-15 (nakładki przy udostępnianiu ekranu), U-3, U-7.
-- Później: konto w chmurze (furtka `_SyncRemote` jest gotowa).
+### sagitt.puppy and sagitt.kitty ⏸ to be implemented in the future
+- Done: K2 (images), K3 (site logos), K4 (goals in Kitten Academy), T (tone of the texts), U-1, U-4, U-5, U-6, P0-3, P0-5.
+- Folders from Browser work as a Library source in both apps, because Library and `SharedCollections` are in the core. To be checked on a device in Kitty.
+- Open: P1-15 (situation filter for the draw), P1-16 (hours without tasks), P2-12 (limits profile), P2-3 (full state save on the UI thread), P2-4 (photo in the cache), P2-15 (overlays during screen sharing), U-3, U-7.
+- Later: a cloud account (the way in through `_SyncRemote` is ready).
 
-### Sagitt.Dom ☑ D1–D3, do testu na urządzeniach; ⏸ do wdrożenia w przyszłości
+### Sagitt.Dom ☑ D1–D3, to be tested on devices; ⏸ to be implemented in the future
 
-Dom paruje się z hubem jednego suba (puppy **albo** kitty) w sieci lokalnej. Android + Windows, bez web.
+Dom pairs with the hub of one sub (puppy **or** kitty) on the local network. Android + Windows, no web.
 
-**Jak się łączy**
-- Dom jest klientem huba suba (`SyncService` z rdzenia). Sub klika „Give my Dom control” i pokazuje kod. Hub zapisuje urządzenie z rolą `dom`, osobno od zwykłych urządzeń synchronizacji.
-- Dom nie dostaje całego stanu i nie robi `/push`. Ma szyfrowane kanały: `/status`, `/command`, `/catalog` i `/proof`.
-- Każde polecenie wykonuje aplikacja suba własną logiką, zapisuje je w historii i pokazuje subowi.
-- Polecenia czekają w outboxie Doma, gdy hub suba jest nieosiągalny.
+**How it connects**
+- Dom is a client of the sub's hub (`SyncService` from the core). The sub clicks “Give my Dom control” and shows a code. The hub saves the device with the `dom` role, separately from ordinary sync devices.
+- Dom does not get the whole state and does not use `/push`. It has encrypted channels: `/status`, `/command`, `/catalog` and `/proof`.
+- Every command is carried out by the sub's app with its own logic, which records it in the history and shows it to the sub.
+- Commands wait in the Dom's outbox when the sub's hub is out of reach.
 
-**Co jest zrobione**
-- D1: podgląd stanu suba (profil, zadanie, sesja z prawdziwym końcem, liczniki, zabawka, historia).
-- D2: zadania i kolejka, kary i nagrody, sugestie do zatwierdzenia, keyholder (czas, timer, prośba o zwolnienie), hub w tle na Androidzie.
-- D2+: zamknięcie suba, stałe zasady egzekwowane przez aplikację suba co 30 s, dzienny cel i profil, powiadomienia w obie strony.
-- D2++: zdjęcia dowodowe i „Show me”.
-- D3: zabawka na żywo z wzorami Pulse, Wave, Tease i Escalate, bez WebSocketu.
-- Dodatki: wiadomości od Doma, błaganie o orgazm i dotyk, karta profilu suba, filtry historii, tygodniowy werdykt.
+**What is done**
+- D1: view of the sub's state (profile, task, session with the real end, counters, toy, history).
+- D2: tasks and the queue, punishments and rewards, suggestions to approve, keyholder (time, timer, release request), hub in the background on Android.
+- D2+: locking the sub, standing rules enforced by the sub's app every 30 s, daily goal and profile, notifications both ways.
+- D2++: proof photos and “Show me”.
+- D3: live toy with the Pulse, Wave, Tease and Escalate patterns, without WebSocket.
+- Extras: messages from the Dom, begging for orgasm and touch, the sub's profile card, history filters, a weekly verdict.
 
-**Bezpieczeństwo (nienaruszalne)**
-- Safeword, emergency release i panic suba zawsze wygrywają i zatrzymują zabawkę (`ToySafety`).
-- Sterowanie nigdy nie przekracza limitów mocy suba.
-- Dom dodaje najwyżej 12 h dziennie i 7 dni jednym poleceniem.
-- Sub w każdej chwili odłącza Doma i widzi w historii wszystko, co Dom zrobił.
+**Safety (not negotiable)**
+- The sub's safeword, emergency release and panic always win and stop the toy (`ToySafety`).
+- Control never exceeds the sub's power limits.
+- The Dom can add at most 12 h a day and 7 days with one command.
+- The sub can disconnect the Dom at any moment and sees in the history everything the Dom did.
 
-**Dalej**
-- Test na urządzeniach (punkt 2.2).
-- WebSocket `/live` tylko wtedy, gdy 5-sekundowe odświeżanie okaże się za wolne.
-- Testy: 8 przypadków to mało jak na aplikację, która steruje drugą osobą. Dopisać testy outboxu i odrzucania poleceń po panic.
+**Next**
+- Test on devices (item 2.2).
+- WebSocket `/live` only if the 5-second refresh turns out to be too slow.
+- Tests: 8 cases is not much for an app that controls another person. Add tests for the outbox and for rejecting commands after panic.
 
-Ton Sagitt.Dom: dominujący, dosadny, jak w Puppy/Kitty (zasada T).
+Tone of Sagitt.Dom: dominant, blunt, as in Puppy/Kitty (rule T).
 
-### SagittBrowser ◐ ⏸ do wdrożenia w przyszłości
-- Zrobione 2026-11-19/20: twarda blokada treści z dziećmi (P0-1), klucz API wycięty z błędów (P1-8), wspólna baza (P2-5), czarna lista w zapytaniu (P2-6), eksport i import biblioteki (P2-16), zapisane wyszukiwania (P3-10), kolekcje offline, sortowanie, pokaz slajdów, zapis posta, zaznaczanie wielu postów, historia i „Hide seen”, „More like this”, pule (Danbooru), ustawienia wideo, powiadomienia o nowych postach (WorkManager), duplikaty po MD5.
-- Odrzucone przez autora: systemowe „Udostępnij”.
-- Otwarte: synchronizacja przez `SyncService` z rdzenia zamiast osobnej ścieżki.
-- Zaplanowane 2026-11-23: Browser jako biblioteka ekosystemu (sekcja B niżej): bez Gelbooru i Safebooru, nowy silnik RedGifs, Hypnotube przez przeglądarkę w aplikacji i import po linku, pliki pobierane przy zapisie i wysyłane do Library w Puppy i Kitty.
+### SagittBrowser ◐ ⏸ to be implemented in the future
+- Done 2026-11-19/20: hard block on content with children (P0-1), API key cut out of errors (P1-8), shared database (P2-5), blacklist in the query (P2-6), library export and import (P2-16), saved searches (P3-10), offline collections, sorting, slideshow, saving a post, selecting many posts, history and “Hide seen”, “More like this”, pools (Danbooru), video settings, notifications about new posts (WorkManager), duplicates by MD5.
+- Rejected by the author: the system “Share”.
+- Open: sync through `SyncService` from the core instead of a separate path.
+- Planned 2026-11-23: Browser as the ecosystem's library (section B below): without Gelbooru and Safebooru, a new RedGifs engine, Hypnotube through an in-app browser and import by link, files downloaded on saving and sent to the Library in Puppy and Kitty.
 
 ### Sagitt.Velvet ☐
-- Zrobione w makiecie: rejestracja 18+ (P1-17), zgłaszanie (P1-11), część narzędzi prywatności (P1-18), rozmycie zdjęć explicit (P2-17), role, kinki, granice i % dopasowania (U-8).
-- **P0-10:** żadnych prawdziwych użytkowników przed backendem (`VelvetRepository`), weryfikacją wieku po stronie serwera, moderacją i RODO.
-- Otwarte: P1-10, P2-7 (oznaczyć funkcje pozorne przed pokazami), P2-8.
-- ◐ **Backend, etap 1** (2026-11-25), tylko lokalnie i na danych testowych: `SagittVelvet/server` (Dart, shelf, Postgres), `docker-compose.yml` (web z nginx na :8081, API na :8080, Postgres), `ApiRepository` w aplikacji, włączany przez `--dart-define=VELVET_API`. Działają konta (e-mail i hasło), wiek sprawdzany na serwerze, profile, wyszukiwanie i zgłoszenia z flagą pilności. Serwer trzyma tylko miasto, bez dokładnej pozycji. Testy: 5 w serwerze i 4 dla aplikacji z serwerem. Obrazów Dockera nie zbudowano, bo na tym komputerze nie ma Dockera, a `PgStore` nie był uruchomiony na prawdziwej bazie.
-  - Następne etapy: zdjęcia (MinIO, prywatne galerie z zgodą), blokady i ulubione na serwerze, wiadomości (WebSocket), spotkania, powiadomienia, usuwanie konta i eksport danych (RODO), limit prób logowania, panel moderacji. Weryfikacja 18+ u zewnętrznego dostawcy i P0-10 nadal przed prawdziwymi ludźmi.
+- Done in the mockup: 18+ registration (P1-17), reporting (P1-11), part of the privacy tools (P1-18), blurring explicit photos (P2-17), roles, kinks, limits and match % (U-8).
+- **P0-10:** no real users before a backend (`VelvetRepository`), server-side age verification, moderation and GDPR.
+- Open: P1-10, P2-7 (label the fake features before demos), P2-8.
+- ◐ **Backend, stage 1** (2026-11-25), local only and on test data: `SagittVelvet/server` (Dart, shelf, Postgres), `docker-compose.yml` (web with nginx on :8081, API on :8080, Postgres), `ApiRepository` in the app, enabled with `--dart-define=VELVET_API`. Working: accounts (e-mail and password), age checked on the server, profiles, search and reports with an urgency flag. The server stores only the city, no exact position. Tests: 5 in the server and 4 for the app with the server. The Docker images were not built, because this computer has no Docker, and `PgStore` has not been run on a real database.
+  - Next stages: photos (MinIO, private galleries with consent), blocks and favorites on the server, messages (WebSocket), meetups, notifications, account deletion and data export (GDPR), a sign-in attempt limit, a moderation panel. 18+ verification by an external provider and P0-10 still come before real people.
 
-### N. Nowe funkcje (zlecone 2026-11-23) ☑, do testu na urządzeniach
+### N. New features (requested 2026-11-23) ☑, to be tested on devices
 
-Kolejność według zaleceń: najpierw to, co prawie nie wymaga kodu albo chroni suba. `flutter analyze` jest czysty we wszystkich sześciu pakietach. Testy: rdzeń 78, Puppy 34, Kitty 43, Dom 10, wszystkie przechodzą (7 nowych).
+The order follows the recommendations: first what needs almost no code or protects the sub. `flutter analyze` is clean in all six packages. Tests: core 78, Puppy 34, Kitty 43, Dom 10, all pass (7 new).
 
-1. ☑ **Dom poza domem** przez Tailscale albo WireGuard. Hub nasłuchuje na wszystkich interfejsach, panel „Give my Dom control” pokazuje także adres VPN, a Dom paruje się po wpisanym adresie (port dopisuje się sam). Bez nowego kodu, opis w `SagittDom/README.md` („Away from home”). Do sprawdzenia: czy firewall Windows przepuszcza hub na karcie Tailscale.
-2. ☑ **Alert bezpieczeństwa:** nowy rodzaj wpisu `HistoryKind.safety`. Panic, emergency release (Puppy) i safeword (Kitty) trafiają do Doma jako powiadomienie i czerwony baner na Overview („I'm on it”). Safeword i emergency release odwołują też wszystkie zaplanowane polecenia, panic nie.
-3. ☑ **Polecenia na godzinę:** `DomCommandType.schedule` i `cancelScheduled`, model `ScheduledOrder`. Plan trzyma i wykonuje aplikacja suba (co 30 s, razem ze stałymi zasadami), także codziennie o tej samej porze. Limit 12 h/dzień liczy się w chwili wykonania. Polecenie spóźnione o ponad godzinę (aplikacja była wyłączona) nie wykona się: zapisuje się jako pominięte. Najwyżej 30 planów, do 30 dni naprzód. Sub widzi plany na karcie Doma.
-4. ☑ **Rytuały:** `DomCommandType.ritual`, do 12 kroków, każdy wykonany własną logiką aplikacji suba. Sub dostaje jeden komunikat na cały rytuał. Dom trzyma rytuały u siebie (sekcja „Rituals & plans”, edytor kroków), z dwoma gotowymi: „Bedtime” i „Morning inspection”. Rytuał można uruchomić od razu albo zaplanować.
-5. ☑ **Check-in:** `setCheckIn` (co 1–12 h albo wyłączony). Liczy się tylko w trakcie sesji. Sub melduje się przyciskiem na karcie Doma. Spóźniony meldunek daje Domowi alert bezpieczeństwa (raz) i przypomnienie u suba, bez kary.
-6. ☑ **Film z Library jako rozkaz:** katalog Doma zawiera do 80 filmów z Library suba (najpierw ulubione, tylko z już przeskanowanych folderów). Dom wybiera film w Orders → „Watch this”, a sub otwiera go z karty Doma w feedzie Library (`openLibraryAt`), z funscriptem, jeśli ma go włączony.
-7. ☑ **Dowód wideo:** przełącznik Photo/Video w „Show me”. Sub nagrywa do 60 s (najwyżej 80 MB). Dom odtwarza film w History (`media_kit`, nowa zależność Doma w tych samych wersjach co w Puppy). Nagrania audio nie ma, bo wymagałoby nowej wtyczki.
-8. ☑ **Neutralna ikona i nazwa** na Androidzie w Puppy i Kitty: ustawienia → „Neutral icon and name” przełącza wpis w launcherze na „Notes” z szarą ikoną notatnika. Dwa aliasy w manifeście, przełączane przez plugin rdzenia. Filtr MAIN/LAUNCHER przy `MainActivity` zostaje w pliku z `tools:node="remove"`, bo bez niego `flutter run` nie znajduje aktywności. **Do sprawdzenia na urządzeniu:** po pierwszej instalacji tej wersji launcher może raz zgubić przypiętą ikonę; Kotlin i scalanie manifestu nie były budowane.
+1. ☑ **Dom away from home** through Tailscale or WireGuard. The hub listens on all interfaces, the “Give my Dom control” panel also shows the VPN address, and Dom pairs by a typed address (the port is added by itself). No new code, described in `SagittDom/README.md` (“Away from home”). To check: whether the Windows firewall lets the hub through on the Tailscale adapter.
+2. ☑ **Safety alert:** a new entry kind `HistoryKind.safety`. Panic, emergency release (Puppy) and the safeword (Kitty) reach the Dom as a notification and a red banner on Overview (“I'm on it”). The safeword and emergency release also cancel all scheduled commands, panic does not.
+3. ☑ **Commands for a set time:** `DomCommandType.schedule` and `cancelScheduled`, the model `ScheduledOrder`. The sub's app holds the plan and carries it out (every 30 s, together with the standing rules), also daily at the same time. The 12 h/day limit is counted at the moment of execution. A command more than an hour late (the app was off) is not carried out: it is recorded as skipped. At most 30 plans, up to 30 days ahead. The sub sees the plans on the Dom card.
+4. ☑ **Rituals:** `DomCommandType.ritual`, up to 12 steps, each carried out with the sub's app's own logic. The sub gets one message for the whole ritual. Dom keeps the rituals on its side (the “Rituals & plans” section, a step editor), with two ready-made ones: “Bedtime” and “Morning inspection”. A ritual can be started right away or scheduled.
+5. ☑ **Check-in:** `setCheckIn` (every 1–12 h or off). It counts only during a session. The sub reports with a button on the Dom card. A late report gives the Dom a safety alert (once) and a reminder for the sub, with no penalty.
+6. ☑ **A Library video as an order:** the Dom's catalog contains up to 80 videos from the sub's Library (favorites first, only from folders already scanned). The Dom picks a video in Orders → “Watch this”, and the sub opens it from the Dom card in the Library feed (`openLibraryAt`), with funscript if it is on.
+7. ☑ **Video proof:** a Photo/Video switch in “Show me”. The sub records up to 60 s (at most 80 MB). The Dom plays the video in History (`media_kit`, a new dependency of Dom in the same versions as in Puppy). There is no audio recording, because it would need a new plugin.
+8. ☑ **Neutral icon and name** on Android in Puppy and Kitty: settings → “Neutral icon and name” switches the launcher entry to “Notes” with a grey notepad icon. Two aliases in the manifest, switched by the core's plugin. The MAIN/LAUNCHER filter on `MainActivity` stays in the file with `tools:node="remove"`, because without it `flutter run` does not find the activity. **To check on a device:** after the first installation of this version the launcher may lose a pinned icon once; the Kotlin and the manifest merge have not been built.
 
-Nie ruszałem istniejących zachowań i tekstów. Wyjątkiem jest manifest launchera w Puppy i Kitty (punkt 8), bez którego zmiana ikony nie działa.
+I did not touch existing behavior and texts. The exception is the launcher manifest in Puppy and Kitty (item 8), without which the icon change does not work.
 
-### H. Trance w Puppy i Kitty (2026-11-23) ☑, do testu na urządzeniach
+### H. Trance in Puppy and Kitty (2026-11-23) ☑, to be tested on devices
 
-Zamiast osobnej aplikacji Sagitt.Trance moduł w rdzeniu (`sagittarix_core/lib/src/trance/`, import `package:sagittarix_core/trance.dart`). W obu aplikacjach jest kafelek „Trance” w Academy, obok Mantry.
-- **Ustawienia sesji:**
-  - długość 5 / 10 / 20 / 30 min, a Dom może zlecić do 60;
-  - mantry, jedna w wierszu, wstępnie trzy losowe frazy suba. Pierwsza to ta, którą sub wpisuje na koniec;
-  - film pod spodem z Library suba (te same filmy, które widzi Dom);
-  - głos (istniejący `_speak` przez `flutter_tts`), spirala, zabawka.
-- **Sesja:**
-  - pełny ekran, mantra zmienia się co 10 s i jest czytana na głos;
-  - spirala obraca się raz na 14 s i nigdy nie miga. Przy wyłączonych animacjach stoi;
-  - zabawka narasta i opada co 8 s, od 25% do 100% limitu suba (`libraryHost.toyCap()`).
-- **Bezpieczeństwo:**
-  - przycisk Stop zawsze widoczny;
-  - panic i blokada (`ToySafety.signal`) przerywają sesję i zatrzymują zabawkę, głos i film;
-  - przed pierwszą spiralą jednorazowe ostrzeżenie o padaczce i zawrotach głowy.
-- **Koniec:** sub wpisuje pierwszą mantrę z pamięci, a `mantraAccuracy` liczy podobieństwo bez wielkości liter i interpunkcji.
-  - XP: 1 za minutę (maks. 30) i +10 za co najmniej 90% trafności. Tylko pełna sesja daje XP i zapisuje się jako trening `trance`.
-- **Dom:** nowe polecenie `DomCommandType.trance` (`minutes`, `mantra`).
-  - W Orders jest karta „Send them under”, a w rytuałach krok „Send into trance”. Polecenie da się też zaplanować.
-  - Sub widzi na karcie Doma „Go under”. Długość i mantra Doma są wtedy zablokowane.
-  - Dom dostaje „Trance 20 min · mantra 92%” albo „Trance stopped after …”. Po przerwanej sesji polecenie zostaje otwarte.
-- Testy: `sagittarix_core/test/trance_test.dart` i nowy przypadek w `dom_inbox_test.dart` oraz w `SagittDom/test/link_test.dart`.
-- **Do sprawdzenia na urządzeniu:**
-  - płynność spirali na telefonie;
-  - głos na Windows i Androidzie razem z filmem pod spodem;
-  - czy sesja trwa przy wygaszonym ekranie. Ekran nie jest trzymany włączony, bo nie ma do tego wtyczki.
-- **Pominięte:** nagrywanie własnego głosu (wymaga wtyczki do nagrywania) i same pliki audio. Library skanuje tylko filmy i obrazy, więc pod sesją może być tylko film.
+Instead of a separate Sagitt.Trance app, a module in the core (`sagittarix_core/lib/src/trance/`, import `package:sagittarix_core/trance.dart`). Both apps have a “Trance” tile in the Academy, next to Mantra.
+- **Session settings:**
+  - length 5 / 10 / 20 / 30 min, and the Dom can order up to 60;
+  - mantras, one per line, at first three random phrases of the sub. The first one is what the sub types at the end;
+  - a video underneath from the sub's Library (the same videos the Dom sees);
+  - voice (the existing `_speak` through `flutter_tts`), spiral, toy.
+- **Session:**
+  - full screen, the mantra changes every 10 s and is read aloud;
+  - the spiral turns once per 14 s and never flickers. With animations turned off it stands still;
+  - the toy rises and falls every 8 s, from 25% to 100% of the sub's limit (`libraryHost.toyCap()`).
+- **Safety:**
+  - the Stop button is always visible;
+  - panic and the lock (`ToySafety.signal`) interrupt the session and stop the toy, the voice and the video;
+  - before the first spiral, a one-time warning about epilepsy and dizziness.
+- **End:** the sub types the first mantra from memory, and `mantraAccuracy` measures the similarity ignoring case and punctuation.
+  - XP: 1 per minute (max. 30) and +10 for at least 90% accuracy. Only a full session gives XP and is saved as a `trance` training.
+- **Dom:** a new command `DomCommandType.trance` (`minutes`, `mantra`).
+  - Orders has a “Send them under” card, and rituals have a “Send into trance” step. The command can also be scheduled.
+  - The sub sees “Go under” on the Dom card. The length and the Dom's mantra are then locked.
+  - The Dom gets “Trance 20 min · mantra 92%” or “Trance stopped after …”. After an interrupted session the command stays open.
+- Tests: `sagittarix_core/test/trance_test.dart` and a new case in `dom_inbox_test.dart` and in `SagittDom/test/link_test.dart`.
+- **To check on a device:**
+  - how smooth the spiral is on a phone;
+  - the voice on Windows and Android together with a video underneath;
+  - whether the session goes on with the screen off. The screen is not kept on, because there is no plugin for it.
+- **Left out:** recording your own voice (needs a recording plugin) and audio-only files. Library scans only videos and images, so only a video can run under a session.
 
-### B. Browser jako biblioteka ekosystemu (plan, 2026-11-23) ☐ nie zaczęte; ⏸ do wdrożenia w przyszłości
+### B. Browser as the ecosystem's library (plan, 2026-11-23) ☐ not started; ⏸ to be implemented in the future
 
-Cel: SagittBrowser jest jedną biblioteką mediów dla całego ekosystemu. Z niego wysyłasz foldery do Library w sagitt.puppy i sagitt.kitty. Źródła:
-- serwisy z API, z pełną integracją: Danbooru, Rule34.xxx, RedGifs;
-- serwisy bez API, z zapisem pojedynczych filmów: Hypnotube.
+Goal: SagittBrowser is the one media library for the whole ecosystem. From it you send folders to the Library in sagitt.puppy and sagitt.kitty. Sources:
+- sites with an API, with full integration: Danbooru, Rule34.xxx, RedGifs;
+- sites without an API, with saving of single videos: Hypnotube.
 
-Zamiast nich znikają Gelbooru i Safebooru.
+Gelbooru and Safebooru disappear in exchange.
 
-**Co już jest:**
-- kontrakt `SharedCollection` w rdzeniu (`sagittarix_core/lib/src/shared/shared_collection.dart`): folder ulubionych Browsera to źródło Library, a element to `url`, czyli link http(s) albo ścieżka lokalna;
-- foldery offline, które pobierają oryginały na dysk;
-- `ContentProvider` na Androidzie dla aplikacji podpisanych tym samym kluczem;
-- twarda blokada treści z dziećmi (P0-1).
+**What already exists:**
+- the `SharedCollection` contract in the core (`sagittarix_core/lib/src/shared/shared_collection.dart`): a Browser favorites folder is a Library source, and an item is a `url`, that is, an http(s) link or a local path;
+- offline folders that download the originals to disk;
+- a `ContentProvider` on Android for apps signed with the same key;
+- the hard block on content with children (P0-1).
 
-**Zasada: wspólnym mianownikiem jest plik na dysku.**
-- Serwisy, których linki do plików nie wygasają (Danbooru, Rule34), mogą udostępniać linki tak jak dziś.
-- Serwisy z wygasającymi linkami (RedGifs, Hypnotube) **pobierają plik przy zapisie**. Do Puppy i Kitty trafia wtedy ścieżka lokalna.
-- Puppy i Kitty nie muszą wiedzieć, skąd jest film.
+**The rule: the common denominator is a file on disk.**
+- Sites whose file links do not expire (Danbooru, Rule34) can share links as they do today.
+- Sites with expiring links (RedGifs, Hypnotube) **download the file on saving**. Puppy and Kitty then get a local path.
+- Puppy and Kitty do not need to know where a video comes from.
 
-**Etapy**
-- **B1. Usunięcie Gelbooru i Safebooru z wbudowanych** (`BooruSource.builtIns`). Silnik „Gelbooru 0.2” zostaje dla Rule34.xxx i własnych źródeł.
-  - Migracja: jeśli użytkownik ma z nich ulubione, obserwowane tagi albo dane logowania, aplikacja raz zamienia każde z nich na **własne źródło** o tym samym id. Stare posty dalej się otwierają, a na liście wyboru zostają tylko wtedy, gdy były używane.
-  - Bez danych serwis po prostu znika. Ochrona `BooruSource.removed` zostaje jako zabezpieczenie.
-- **B2. Model posta dla serwisów bez liczbowych id.** RedGifs ma id słowne, np. `gleamingflamboyantbird`.
-  - Nowe opcjonalne pole `Post.slug`, a `key` = `redgifs:<slug>`. Stare zapisy bez zmian.
-  - Flagi możliwości silnika: oceny, kategorie tagów, MD5, pule, wygasające linki. Ekrany ukrywają to, czego serwis nie ma, a duplikaty po MD5 pomijają takie posty.
-- **B3. Silnik RedGifs:**
-  - **Token:** anonimowy token `/v2/auth/temporary` (24 h), trzymany w pamięci razem z User-Agent, bo token jest z nim powiązany. Po 401 aplikacja pobiera nowy. Ogranicznik żądań ten sam co dziś (`RequestThrottle`), 429 jak dziś.
-  - **Wyszukiwanie:** `/v2/gifs/search` po tagach, sortowanie trending / latest / top.
-  - **Obserwowanie:** tagi, a także **twórców** (wyszukiwanie po użytkowniku). Powiadomienia o nowych postach przez sortowanie „latest”.
-  - **Odtwarzanie:** przed odtworzeniem z ulubionych świeży link po id (`/v2/gifs/{id}`), bo linki do plików wygasają.
-  - **Blokada P0-1:** obejmuje tagi RedGifs tak samo jak booru.
-  - Do sprawdzenia: czy wyszukiwanie przyjmuje kilka tagów naraz i czy jest podpowiadanie tagów.
-- **B4. Zapis równa się pobranie dla serwisów z wygasającymi linkami.** Folder udostępniony Puppy i Kitty podaje ścieżki lokalne. Plik nie jest gotowy, dopóki się nie pobierze. Element pokazuje stan pobierania, a do Library trafia dopiero po pobraniu.
-  - **Do sprawdzenia przed kodem:** czy Puppy i Kitty na Androidzie czytają pliki z prywatnego folderu Browsera przez `ContentProvider`, czy trzeba to dopisać.
-- **B5. Rozpoznanie Hypnotube**, bez kodu produkcyjnego:
-  - jak strona filmu podaje plik (`og:video`, `<video src>`, JSON-LD `contentUrl`, zaszyfrowane flashvars);
-  - czy jest Cloudflare albo wymóg logowania;
-  - czy link wygasa;
-  - skąd wziąć tytuł i tagi.
+**Stages**
+- **B1. Removing Gelbooru and Safebooru from the built-ins** (`BooruSource.builtIns`). The “Gelbooru 0.2” engine stays for Rule34.xxx and custom sources.
+  - Migration: if the user has favorites, followed tags or sign-in data from them, the app converts each of them once into a **custom source** with the same id. Old posts still open, and they stay on the selection list only if they were in use.
+  - Without data the site simply disappears. The `BooruSource.removed` guard stays as a safeguard.
+- **B2. Post model for sites without numeric ids.** RedGifs has word ids, e.g. `gleamingflamboyantbird`.
+  - A new optional field `Post.slug`, and `key` = `redgifs:<slug>`. Old records unchanged.
+  - Engine capability flags: ratings, tag categories, MD5, pools, expiring links. Screens hide what a site does not have, and duplicates by MD5 skip such posts.
+- **B3. RedGifs engine:**
+  - **Token:** an anonymous token from `/v2/auth/temporary` (24 h), kept in memory together with the User-Agent, because the token is bound to it. After a 401 the app fetches a new one. The same request limiter as today (`RequestThrottle`), 429 as today.
+  - **Search:** `/v2/gifs/search` by tags, sorted by trending / latest / top.
+  - **Following:** tags and also **creators** (search by user). Notifications about new posts through “latest” sorting.
+  - **Playback:** before playing from favorites, a fresh link by id (`/v2/gifs/{id}`), because the file links expire.
+  - **P0-1 block:** covers RedGifs tags the same way as booru.
+  - To check: whether search accepts several tags at once and whether there are tag suggestions.
+- **B4. Saving means downloading for sites with expiring links.** A folder shared with Puppy and Kitty gives local paths. The file is not ready until it is downloaded. The item shows the download state and reaches the Library only after the download.
+  - **To check before writing code:** whether Puppy and Kitty on Android can read files from Browser's private folder through the `ContentProvider`, or whether this has to be added.
+- **B5. Hypnotube survey**, no production code:
+  - how a video page provides the file (`og:video`, `<video src>`, JSON-LD `contentUrl`, encrypted flashvars);
+  - whether there is Cloudflare or a sign-in requirement;
+  - whether the link expires;
+  - where to get the title and tags from.
 
-  Od wyniku zależy, czy B6 i B7 zadziałają bez obejść.
-- **B6. Przeglądarka w aplikacji** (nowa zakładka). Lista dozwolonych stron, na start tylko Hypnotube.
-  - Na stronie filmu przycisk „Zapisz do folderu”: aplikacja bierze adres pliku z odtwarzacza, pobiera go i zapisuje tytuł, źródło oraz tagi odczytane ze strony z możliwością edycji.
-  - Blokada P0-1 sprawdza tytuł i tagi przed zapisem.
-  - Bez obserwowania i bez naszej siatki wyników.
-  - Nowa zależność: WebView na Androidzie (`webview_flutter`) i WebView2 na Windows. WebView2 jest w Windows 11.
-  - Logowanie na stronie zostaje w WebView, a aplikacja nie zapisuje hasła.
-- **B7. Import po linku.** Wklejony adres strony filmu przechodzi przez to samo wykrywanie pliku co B6.
-- **B8. Opis w Library.** Opcjonalne pola w `SharedMediaItem`: tytuł, źródło, tagi. Starsze wersje je pomijają, więc wersja formatu zostaje 1. Puppy i Kitty pokazują w feedzie, skąd jest film. Przydadzą się też Domowi przy „Watch this”.
+  The result decides whether B6 and B7 will work without workarounds.
+- **B6. In-app browser** (a new tab). A list of allowed sites, only Hypnotube at first.
+  - On a video page, a “Save to folder” button: the app takes the file address from the player, downloads it and saves the title, the source and the tags read from the page, which can be edited.
+  - The P0-1 block checks the title and tags before saving.
+  - No following and no results grid of our own.
+  - A new dependency: WebView on Android (`webview_flutter`) and WebView2 on Windows. WebView2 is part of Windows 11.
+  - The site sign-in stays in the WebView, and the app does not save the password.
+- **B7. Import by link.** A pasted video page address goes through the same file detection as B6.
+- **B8. Description in the Library.** Optional fields in `SharedMediaItem`: title, source, tags. Older versions skip them, so the format version stays 1. Puppy and Kitty show in the feed where a video comes from. They will also be useful to the Dom in “Watch this”.
 
-**Decyzje dla autora**
-- Regulaminy RedGifs i Hypnotube mogą zabraniać pobierania. Użycie jest prywatne, ale to Twoja decyzja.
-- Czy lista stron w B6 jest zamknięta (tylko Hypnotube i to, co dopiszemy), czy można wpisać dowolny adres.
-- Limit miejsca na pobrane pliki i co robić, gdy się skończy.
+**Decisions for the author**
+- The terms of RedGifs and Hypnotube may forbid downloading. The use is private, but the decision is yours.
+- Whether the list of sites in B6 is closed (only Hypnotube and whatever we add), or any address can be typed in.
+- A space limit for downloaded files, and what to do when it runs out.
 
-**Ryzyka**
-- RedGifs w przeszłości cofał klucze nieoficjalnym klientom i ogranicza tokeny (429). Jeśli zablokuje anonimowy token, ten serwis przestanie się wczytywać, ale reszta zadziała. Oficjalna droga to klucz klienta (`/v2/oauth/client`) po kontakcie z RedGifs.
-- Hypnotube może zmienić stronę albo zaszyfrować link do pliku. Wtedy B6 i B7 trzeba poprawiać, a pobrane pliki zostają.
-- Pobrane filmy zajmują dużo miejsca, zwłaszcza na telefonie.
+**Risks**
+- RedGifs has revoked the keys of unofficial clients in the past and limits tokens (429). If it blocks the anonymous token, that site will stop loading, but the rest will work. The official way is a client key (`/v2/oauth/client`) after contacting RedGifs.
+- Hypnotube may change its site or encrypt the file link. B6 and B7 then have to be fixed, while the downloaded files stay.
+- Downloaded videos take up a lot of space, especially on a phone.
 
-Kolejność: B1 i B5 od razu (B5 to tylko rozpoznanie), potem B2–B4 (RedGifs), potem B6–B8.
+Order: B1 and B5 right away (B5 is only a survey), then B2–B4 (RedGifs), then B6–B8.
 
-Źródła: wiki API RedGifs (github.com/Redgifs/api: „Client tokens”, „Requesting media links”), zgłoszenia w redlib #61 (token a User-Agent), bulk-downloader-for-reddit #939 (429), gallery-dl #3081, Voyager #671 (klucz klienta).
+Sources: the RedGifs API wiki (github.com/Redgifs/api: “Client tokens”, “Requesting media links”), issues in redlib #61 (token and User-Agent), bulk-downloader-for-reddit #939 (429), gallery-dl #3081, Voyager #671 (client key).
 
-### W. Sagitt.Wear: zegarek (plan i analiza, 2026-11-23) ☐ nie zaczęte; ⏸ do wdrożenia w przyszłości
+### W. Sagitt.Wear: watch (plan and analysis, 2026-11-23) ☐ not started; ⏸ to be implemented in the future
 
-Cel: najważniejsze rzeczy z nadgarstka, bez sięgania po telefon. Sub widzi czas blokady, melduje się, ma panic i safeword. Dom dostaje alert bezpieczeństwa, widzi stan suba i dodaje lub odejmuje czas. Priorytet: **zegarki Huawei** (autor ich używa), potem **Wear OS**.
+Goal: the most important things from the wrist, without reaching for the phone. The sub sees the lock time, checks in, has panic and the safeword. The Dom gets the safety alert, sees the sub's state and adds or takes away time. Priority: **Huawei watches** (the author uses them), then **Wear OS**.
 
-**Zasada architektury.** Zegarek jest tylko pilotem. Prawdą jest aplikacja na telefonie (Puppy, Kitty albo Dom). Zegarek nie trzyma sesji ani zasad i niczego nie liczy sam. Pokazuje ostatni stan wysłany przez telefon i odsyła akcje. Dzięki temu:
-- logika i limity (12 h dziennie, limit mocy zabawki, safeword zawsze wygrywa) zostają w jednym miejscu;
-- dwa systemy zegarków różnią się tylko transportem.
+**Architecture rule.** The watch is only a remote control. The truth is the app on the phone (Puppy, Kitty or Dom). The watch keeps no session and no rules and calculates nothing itself. It shows the last state sent by the phone and sends actions back. This way:
+- the logic and limits (12 h a day, the toy power limit, the safeword always wins) stay in one place;
+- the two watch systems differ only in transport.
 
-**Specyfikacja platform (stan z 2026-11-23, do potwierdzenia na sprzęcie)**
+**Platform specification (as of 2026-11-23, to be confirmed on hardware)**
 
 | | Huawei Watch 4/5/Ultimate | Huawei Watch GT/Fit | Wear OS |
 |---|---|---|---|
-| System | HarmonyOS / HarmonyOS NEXT („smart wearable”) | LiteOS („lite wearable”) | Wear OS 3+ (obecnie 7) |
-| Język aplikacji na zegarku | ArkTS / ArkUI | HML / JS / CSS (Lite Wearable SDK) | Kotlin; Flutter działa, ale nieoficjalnie (flutter/flutter#2057) |
-| Narzędzia | DevEco Studio, instalacja na zegarek przez Wi-Fi | DevEco Studio, symulator | Android Studio / `flutter run` |
-| Łączność z telefonem | Wear Engine P2P przez Huawei Health | Wear Engine P2P przez Huawei Health | Data Layer API (`MessageClient`) |
-| Kafelek / tarcza | Widżet ArkUI | Brak, tylko aplikacja | Tiles (Kotlin, albo `wear_os_tiles` 0.1.0 z Darta, częściowo) i od Wear OS 7 Wear Widgets |
-| Dystrybucja | Raczej tylko instalacja deweloperska. Sklep z aplikacją 18+ jest mało prawdopodobny | jw. | APK przez adb, ewentualnie Play |
+| System | HarmonyOS / HarmonyOS NEXT (“smart wearable”) | LiteOS (“lite wearable”) | Wear OS 3+ (currently 7) |
+| Language of the watch app | ArkTS / ArkUI | HML / JS / CSS (Lite Wearable SDK) | Kotlin; Flutter works, but unofficially (flutter/flutter#2057) |
+| Tools | DevEco Studio, installation on the watch over Wi-Fi | DevEco Studio, simulator | Android Studio / `flutter run` |
+| Link with the phone | Wear Engine P2P through Huawei Health | Wear Engine P2P through Huawei Health | Data Layer API (`MessageClient`) |
+| Tile / watch face | ArkUI widget | None, app only | Tiles (Kotlin, or `wear_os_tiles` 0.1.0 from Dart, partly) and Wear Widgets from Wear OS 7 |
+| Distribution | Probably only a developer installation. A store listing for an 18+ app is unlikely | same | APK through adb, possibly Play |
 
-Co z tego wynika:
-- **Huawei to dwa osobne programy.** Seria GT/Fit według jednego raportu nie przyjmuje aplikacji ArkTS (niezweryfikowane). Na GT będzie więc wersja okrojona w JS: tekst stanu, check-in, panic.
-- **Wear Engine wymaga:**
-  - konta deweloperskiego Huawei;
-  - wniosku o uprawnienie w AppGallery Connect, z ręczną recenzją, która może trwać długo;
-  - zgody użytkownika w czasie działania;
-  - zainstalowanego Huawei Health na telefonie.
+What follows from this:
+- **Huawei means two separate programs.** According to one report the GT/Fit series does not accept ArkTS apps (not verified). So GT will get a cut-down version in JS: state text, check-in, panic.
+- **Wear Engine requires:**
+  - a Huawei developer account;
+  - a permission request in AppGallery Connect, with a manual review that can take long;
+  - the user's consent at runtime;
+  - Huawei Health installed on the phone.
 
-  Według forum deweloperów osoba prywatna dostaje tylko podstawowe zakresy: informacje o urządzeniu i wiadomości P2P. Nam wystarczą, bo potrzebujemy tylko wiadomości. Nie wiadomo, czy recenzja przejdzie dla aplikacji dla dorosłych. To największe ryzyko całego punktu W.
-- **Wear OS:** sama aplikacja może być we Flutterze i korzystać z rdzenia. Kafelek i odbiór wiadomości w tle wymagają Kotlina. Flutter nie uruchamia Darta dla kafelka, więc telefon musi wypychać gotowe dane.
+  According to the developer forum a private person gets only the basic scopes: device information and P2P messages. That is enough for us, because we only need messages. It is not known whether the review will pass for an adult app. This is the biggest risk of the whole item W.
+- **Wear OS:** the app itself can be in Flutter and use the core. The tile and receiving messages in the background need Kotlin. Flutter does not run Dart for a tile, so the phone has to push ready data.
 
-**Protokół (wspólny, nowy moduł `sagittarix_core/lib/src/watch/`)**
+**Protocol (shared, a new module `sagittarix_core/lib/src/watch/`)**
 
-Małe wiadomości JSON z wersją, szyfrowane kluczem parowania jak `DomLink`. Transport wiadomości zegarkowych nie jest nasz, a Huawei Health widzi ich treść.
-- **Telefon → zegarek, `WatchState`:**
-  - aplikacja (puppy / kitty / dom);
-  - koniec blokady albo „ukryty”;
-  - bieżące zadanie, w trybie neutralnym bez tytułu;
-  - termin check-inu;
-  - alert bezpieczeństwa (dla Doma);
-  - moc zabawki i limit;
-  - czas wysłania, żeby zegarek pokazał „nieaktualne”, gdy stan jest stary.
-- **Zegarek → telefon, `WatchAction`:**
+Small JSON messages with a version, encrypted with the pairing key like `DomLink`. The watch message transport is not ours, and Huawei Health sees their content.
+- **Phone → watch, `WatchState`:**
+  - the app (puppy / kitty / dom);
+  - the end of the lock or “hidden”;
+  - the current task, without its title in neutral mode;
+  - the check-in deadline;
+  - the safety alert (for the Dom);
+  - the toy power and limit;
+  - the time of sending, so that the watch shows “out of date” when the state is old.
+- **Watch → phone, `WatchAction`:**
   - `checkIn`;
   - `panic`;
   - `safeword` / `emergencyRelease`;
-  - dla Doma: `ackSafety`, `lockTime ±minuty`, `toyLevel`.
-- **Obsługa po stronie telefonu:** akcje wywołują istniejące funkcje (`DomInbox.checkIn`, `_domSafety`, emergency release, polecenia `DomController`). Nie powstaje żadna nowa logika.
-- **Panic i safeword wymagają przytrzymania**, żeby nie wcisnąć ich przypadkiem. Zegarek pokazuje potwierdzenie dopiero po odpowiedzi telefonu.
-- **Dwa adaptery transportu w pluginie rdzenia (Kotlin):**
+  - for the Dom: `ackSafety`, `lockTime ±minutes`, `toyLevel`.
+- **Handling on the phone:** the actions call existing functions (`DomInbox.checkIn`, `_domSafety`, emergency release, `DomController` commands). No new logic is created.
+- **Panic and the safeword need a long press**, so they are not pressed by accident. The watch shows a confirmation only after the phone answers.
+- **Two transport adapters in the core's plugin (Kotlin):**
   - `WearOsBridge` (Data Layer);
-  - `HuaweiWearBridge` (Wear Engine, biblioteka z repozytorium Maven Huawei).
+  - `HuaweiWearBridge` (Wear Engine, a library from Huawei's Maven repository).
 
-  Ten sam kanał metod do Darta dla obu.
+  The same method channel to Dart for both.
 
-**Etapy**
-- **W0. Powiadomienia na każdym zegarku**, bez aplikacji na zegarek. Huawei Health i Wear OS same przekazują powiadomienia z telefonu.
-  - Osobny kanał z mocną wibracją dla alertu bezpieczeństwa w Domie (`dom_alerts.dart`).
-  - Przypomnienie o check-inie 10 min **przed** terminem, a nie tylko po spóźnieniu.
-  - Przycisk „Check in” w powiadomieniu. Działa na Wear OS. Na Huawei zwykle widać tylko treść, bez przycisków.
-  - Tryb neutralny obejmuje też tekst na zegarku, co już dziś wynika z powiadomień.
-- **W1. Protokół w rdzeniu** (`WatchState` / `WatchAction`) z testami i adapter Wear OS. Telefon wysyła stan przy każdej zmianie i co minutę w trakcie sesji.
-- **W2. Aplikacja Wear OS dla suba** (Flutter + rdzeń) z kafelkiem w Kotlinie: czas, check-in, panic. Potem wariant dla Doma: stan suba, alert, ±1 h, moc zabawki.
-- **W3. Rozpoznanie Huawei**, zanim powstanie kod produkcyjny:
-  - ustalić model zegarka autora;
-  - założyć konto deweloperskie;
-  - złożyć wniosek o Wear Engine;
-  - zrobić „hello” P2P: telefon wysyła tekst, zegarek odsyła przycisk.
+**Stages**
+- **W0. Notifications on any watch**, without a watch app. Huawei Health and Wear OS forward notifications from the phone by themselves.
+  - A separate channel with a strong vibration for the safety alert in Dom (`dom_alerts.dart`).
+  - A check-in reminder 10 min **before** the deadline, not only after being late.
+  - A “Check in” button in the notification. It works on Wear OS. On Huawei usually only the text is visible, without buttons.
+  - Neutral mode also covers the text on the watch, which already follows from the notifications today.
+- **W1. Protocol in the core** (`WatchState` / `WatchAction`) with tests, and the Wear OS adapter. The phone sends the state on every change and every minute during a session.
+- **W2. Wear OS app for the sub** (Flutter + core) with a tile in Kotlin: time, check-in, panic. Then a variant for the Dom: the sub's state, the alert, ±1 h, toy power.
+- **W3. Huawei survey**, before any production code:
+  - find out the author's watch model;
+  - create a developer account;
+  - submit the Wear Engine request;
+  - make a P2P “hello”: the phone sends text, the watch sends back a button press.
 
-  Jeśli wniosek nie przejdzie, na Huawei zostaje W0.
-- **W4. Aplikacja Huawei:**
-  - Watch 4/5/Ultimate: ArkTS, pełny zakres z W2;
-  - GT/Fit: JS, tylko stan, check-in i panic.
+  If the request does not pass, Huawei stays with W0.
+- **W4. Huawei app:**
+  - Watch 4/5/Ultimate: ArkTS, the full scope from W2;
+  - GT/Fit: JS, only the state, check-in and panic.
 
-  Neutralna nazwa „Notes” na zegarku od początku.
+  The neutral name “Notes” on the watch from the start.
 
-**Ryzyka i otwarte sprawy**
-- Recenzja Wear Engine dla aplikacji 18+ i wymóg Huawei Health na telefonie.
-- Aplikacja suba w tle. Jeśli system zabije Puppy/Kitty, akcja z zegarka może nie dojść.
-  - Wear OS: `WearableListenerService` budzi aplikację.
-  - Huawei: do sprawdzenia, prawdopodobnie potrzebna usługa pierwszoplanowa jak `HubKeepAliveService`.
+**Risks and open matters**
+- The Wear Engine review for an 18+ app and the requirement of Huawei Health on the phone.
+- The sub's app in the background. If the system kills Puppy/Kitty, an action from the watch may not arrive.
+  - Wear OS: `WearableListenerService` wakes the app.
+  - Huawei: to be checked, probably a foreground service like `HubKeepAliveService` is needed.
 
-  Panic i safeword muszą wtedy działać także bez Fluttera, natywnie w Kotlinie, albo zegarek musi wyraźnie pokazać „nie doszło”.
-- Flutter na Wear OS nie jest oficjalnie wspierany. Wear Widgets (Wear OS 7) nie mają jeszcze wsparcia we Flutterze.
-- Podpis aplikacji. Wear Engine P2P łączy aplikacje po nazwie pakietu i odcisku certyfikatu. Puppy ma `applicationId` `app.goodboy.trainer` (patrz decyzje w sekcji 3), więc zmiana identyfikatora po W4 zerwie łączność z zegarkiem.
-- Bateria: stan wysyłany tylko przy zmianie plus raz na minutę w sesji, bez ciągłego połączenia.
+  Panic and the safeword then have to work without Flutter too, natively in Kotlin, or the watch has to show clearly “did not arrive”.
+- Flutter on Wear OS is not officially supported. Wear Widgets (Wear OS 7) have no support in Flutter yet.
+- App signature. Wear Engine P2P links apps by the package name and the certificate fingerprint. Puppy has the `applicationId` `app.goodboy.trainer` (see the decisions in section 3), so changing the identifier after W4 will break the link with the watch.
+- Battery: the state is sent only on a change plus once a minute during a session, without a permanent connection.
 
-**Decyzje dla autora przed W1:**
-- model zegarka;
-- czy na zegarku zawsze tylko tekst neutralny;
-- czy Dom ma sterować zabawką z zegarka;
-- czy zakładasz konto deweloperskie Huawei, które jest na Twoje dane.
+**Decisions for the author before W1:**
+- the watch model;
+- whether the watch always shows only neutral text;
+- whether the Dom should control the toy from the watch;
+- whether you create a Huawei developer account, which is under your personal details.
 
-Źródła: dokumentacja Wear Engine (developer.huawei.com, „Getting Started - Wear Engine”), forum deweloperów Huawei (zakresy uprawnień, typy zegarków), projekt Home-Assistant-HarmonyOS-Next (Wear Engine P2P na Watch 4/5, GT bez ArkTS), pakiet `wear_os_tiles`, blog Android Developers o Wear OS 7 (maj 2026).
+Sources: Wear Engine documentation (developer.huawei.com, “Getting Started - Wear Engine”), the Huawei developer forum (permission scopes, watch types), the Home-Assistant-HarmonyOS-Next project (Wear Engine P2P on Watch 4/5, GT without ArkTS), the `wear_os_tiles` package, the Android Developers blog on Wear OS 7 (May 2026).
 
-## 6. Fundament i porządki
-- ◐ **P1-14, testy ryzykownych ścieżek** (2026-11-24): dopisane testy outboxu Doma, kar keyholdera (Puppy i Kitty) i neutralnego znacznika huba. Panic/safeword, zabawka po panic i merge syncu miały już testy. Zostały: reset (czeka na decyzję P1-3/P1-4), kreator bez animacji, PIN.
-- **P2-11, dziennik błędów:** 106 bloków `catch (_)` w kodzie Dart ukrywa awarie.
-- **P2-9:** szyfrowany eksport i backup z hasłem.
-- **P3-12, śmieci w repo:** `SagittPuppy/..Podstawy` (53 śledzone pliki starego szablonu) i `SagittPuppy/..Bazy` (7 plików, kopie pakietów).
-- **P3-3 do P3-8:** nieaktualna dokumentacja w `SagittPuppy/README.md` i `SagittKitty/README.md`.
-- **`docs/ANALIZA.md`:** odhaczyć zrobione punkty (np. P3-5 jest zrobione według planu, a w analizie nadal otwarte).
-- **Graf kodu:** po większych zmianach `graphify update .` (bez kosztu, tylko AST). `graphify-out/` jest lokalny i nie trafia do repo.
+## 6. Foundation and cleanup
+- ◐ **P1-14, tests of risky paths** (2026-11-24): added tests of the Dom's outbox, keyholder penalties (Puppy and Kitty) and the hub's neutral marker. Panic/safeword, the toy after panic and the sync merge already had tests. Remaining: reset (waits for the P1-3/P1-4 decision), the wizard without animations, PIN.
+- **P2-11, error log:** 106 `catch (_)` blocks in the Dart code hide failures.
+- **P2-9:** encrypted export and backup with a password.
+- **P3-12, junk in the repo:** `SagittPuppy/..Podstawy` (53 tracked files of an old template) and `SagittPuppy/..Bazy` (7 files, copies of the packs).
+- **P3-3 to P3-8:** outdated documentation in `SagittPuppy/README.md` and `SagittKitty/README.md`.
+- **`docs/ANALYSIS.md`:** tick off the finished items (e.g. P3-5 is done according to the plan but still open in the analysis).
+- **Code graph:** after larger changes `graphify update .` (no cost, AST only). `graphify-out/` is local and does not go into the repo.
 
-## 7. Proponowana kolejność
+## 7. Proposed order
 
-Punkty dotyczące sagitt.puppy, sagitt.kitty, Sagitt.Dom i SagittBrowser są wstrzymane (⏸, 2026-11-25).
-1. Scalenie gałęzi do `main` (2.1).
-2. Test na urządzeniach (2.2) i poprawki z niego.
-3. ☑ Szybkie błędy P1-7, literały web, P1-2, P1-5 (2026-11-23). ◐ P1-6 (2026-11-24).
-4. Decyzje autora (3): P0-4 i U-2 razem, bo Dom ma potem dociskać tryb Strict, a nie obchodzić limity.
-5. ◐ Testy ryzykownych ścieżek (P1-14): reszta po decyzji o resecie.
-6. K1: wyzwania i sklep, potem zadania i sesje.
-7. Browser na `SyncService` z rdzenia.
-8. Velvet: backend i warunki P0-10, dopiero wtedy prawdziwi ludzie.
-9. Browser jako biblioteka (B): B1 i B5 od razu, B2–B4 (RedGifs), potem B6–B8 (Hypnotube).
-10. Sagitt.Wear (W): W0 można zrobić od razu, W1–W2 po teście na urządzeniach, W3 (rozpoznanie Huawei) równolegle, bo czeka na recenzję Huawei.
+Items about sagitt.puppy, sagitt.kitty, Sagitt.Dom and SagittBrowser are on hold (⏸, 2026-11-25).
+1. Merge the branch into `main` (2.1).
+2. Test on devices (2.2) and the fixes that come from it.
+3. ☑ Quick bugs P1-7, web literals, P1-2, P1-5 (2026-11-23). ◐ P1-6 (2026-11-24).
+4. The author's decisions (3): P0-4 and U-2 together, because the Dom should later tighten Strict mode, not bypass the limits.
+5. ◐ Tests of risky paths (P1-14): the rest after the decision about the reset.
+6. K1: challenges and the shop, then tasks and sessions.
+7. Browser on `SyncService` from the core.
+8. Velvet: the backend and the P0-10 conditions, only then real people.
+9. Browser as a library (B): B1 and B5 right away, B2–B4 (RedGifs), then B6–B8 (Hypnotube).
+10. Sagitt.Wear (W): W0 can be done right away, W1–W2 after the test on devices, W3 (Huawei survey) in parallel, because it waits for Huawei's review.

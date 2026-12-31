@@ -2,72 +2,72 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Nowa aplikacja `SagittWidgets/` (Flutter, Windows): 7 widgetów Sagittarix na pulpicie, przyciąganych do siatki ikon, w trybie pełnym i neutralnym.
+**Goal:** A new app `SagittWidgets/` (Flutter, Windows): 7 Sagittarix widgets on the desktop, snapping to the icon grid, in full and neutral mode.
 
-**Architecture:** Jedno przezroczyste okno Flutter na cały obszar roboczy, przypięte do warstwy pulpitu i przycięte (`SetWindowRgn`) do prostokątów widgetów. Dane czytane z bazy Sagittarix tylko do odczytu (nowe API rdzenia, bez rejestrowania komponentów). Aplikacje publikują o sobie „snapshot” we własnym komponencie, a widget wysyła im prośby (`reroll`, `panic`, `focus`) przez swój komponent `widgets` — nikt nie pisze w cudze dane.
+**Architecture:** One transparent Flutter window over the whole work area, attached to the desktop layer and clipped (`SetWindowRgn`) to the widgets' rectangles. Data read from the Sagittarix database read-only (a new core API, without registering components). The apps publish a “snapshot” about themselves in their own component, and a widget sends them requests (`reroll`, `panic`, `focus`) through its own component `widgets` — nobody writes into someone else's data.
 
-**Tech Stack:** Flutter/Dart (SDK ^3.13.5 jak rdzeń), `sagittarix_core` (`../sagittarix_core`), `sqlite3`, `window_manager` (już w rdzeniu), nowe: `win32` + `ffi`, `tray_manager`, `hotkey_manager`, `launch_at_startup`.
+**Tech Stack:** Flutter/Dart (SDK ^3.13.5 like the core), `sagittarix_core` (`../sagittarix_core`), `sqlite3`, `window_manager` (already in the core), new: `win32` + `ffi`, `tray_manager`, `hotkey_manager`, `launch_at_startup`.
 
-**Spec:** `docs/superpowers/specs/2026-11-25-sagittwidgets-design.md` (makiety: Figma „SagittWidgets — prototypy”).
+**Spec:** `docs/superpowers/specs/2026-11-25-sagittwidgets-design.md` (mockups: Figma “SagittWidgets — prototypy”).
 
 ## Global Constraints
 
-- Platforma: Windows. Monitor główny na start.
-- Pole siatki = odstęp ikon pulpitu × DPI (przy 100% zwykle ~76 px); widget = `n × pole − 2 × 4 px`.
-- Rozmiary: Phrase 4×2, Progress 2×2, Tasks 3×3, Dom link 3×2, Slideshow 2×3, Panic 1×1, Timer 2×1.
-- Kolory: akcent = `accent_color` aplikacji (domyślnie `0xFF8B5CF6`); Dom = `0xFFE11D48`; Panic = `0xFFFF6B81`. Szkło: tło `0xFF0B0A12` @ 62% + biel 5%, ramka biel 10% (pełny: akcent 40% + poświata akcentu α .2, blur 30), rozmycie 22, promień 20 (1×1: 16).
-- Widget nigdy nie pisze do komponentów `puppy`/`kitty`/`dom`/`browser` i nigdy ich nie otwiera przez `openSagittarixComponent` (to rejestruje komponent = zapis).
-- Panic działa tą samą ścieżką co w aplikacji (`_doPanic`) i jest widoczny w obu trybach.
-- Tryb neutralny = przełącznik widgetów **lub** `neutral_mode` aplikacji; bez cząsteczek i poświaty.
-- Skrót „ukryj wszystko”: domyślnie Ctrl+Alt+H.
-- Animacje stoją, gdy: `sagittarixMotion == false`, system ma wyłączone animacje, okno pełnoekranowe na pierwszym planie, zasilanie z baterii, tryb neutralny. Cząsteczki ~30 kl./s.
-- Teksty UI po angielsku (jak w aplikacjach), komentarze w kodzie po angielsku.
+- Platform: Windows. The primary monitor at first.
+- Grid cell = desktop icon spacing × DPI (at 100% usually ~76 px); widget = `n × cell − 2 × 4 px`.
+- Sizes: Phrase 4×2, Progress 2×2, Tasks 3×3, Dom link 3×2, Slideshow 2×3, Panic 1×1, Timer 2×1.
+- Colors: accent = the app's `accent_color` (default `0xFF8B5CF6`); Dom = `0xFFE11D48`; Panic = `0xFFFF6B81`. Glass: background `0xFF0B0A12` @ 62% + white 5%, border white 10% (full: accent 40% + accent glow α .2, blur 30), blur 22, radius 20 (1×1: 16).
+- A widget never writes to the components `puppy`/`kitty`/`dom`/`browser` and never opens them through `openSagittarixComponent` (that registers the component = a write).
+- Panic takes the same path as in the app (`_doPanic`) and is visible in both modes.
+- Neutral mode = the widgets' switch **or** the app's `neutral_mode`; no particles and no glow.
+- The “hide everything” shortcut: Ctrl+Alt+H by default.
+- Animations stand still when: `sagittarixMotion == false`, the system has animations turned off, a full-screen window is in the foreground, on battery power, in neutral mode. Particles ~30 fps.
+- UI texts in English (as in the apps), code comments in English.
 
-## Doprecyzowania projektu (wyszły z kodu)
+## Design refinements (they came out of the code)
 
-1. **Reroll bez zapisu w cudzych danych.** Widget sam losuje frazę (wspólna funkcja w rdzeniu) z listy w snapshocie i wysyła prośbę `reroll` z wybranym `phraseId`. Aplikacja stosuje ją od razu, jeśli działa, albo przy następnym starcie. Do tego czasu widget pokazuje swoją wylosowaną frazę.
-2. **„Otwórz aplikację”:** aplikacje nie mają blokady drugiej instancji, a dwie kopie piszące tę samą bazę gubią dane. Jeśli aplikacja działa (snapshot odświeżony < 75 s temu), widget wysyła prośbę `focus`. Jeśli nie, uruchamia `exe` ze snapshotu.
-3. **Dom link:** przyciski otwierają lub aktywują Sagitt.Dom (`focus`). Wysyłanie poleceń z widgetu to osobny etap, bo outbox Doma żyje w pamięci jego aplikacji.
-4. **Tasks:** zadanie w toku (`task`) + kolejka od Doma (`queue`) jako do zrobienia, dzisiejsze wpisy z `recent` jako zrobione, nagłówek `doneToday / dailyGoal`, wszystko z `SubStatus`. Bez nowej logiki zadań.
-5. **Slideshow:** pierwsza kolekcja współdzielona `SharedCollections.list(owner: 'browser')`, tylko obrazy, `previewUrl`. Znacznik pokazuje pozycję (`7/40`), a nie „nowe”.
+1. **Reroll without writing into someone else's data.** The widget draws a phrase itself (a shared function in the core) from the list in the snapshot and sends a `reroll` request with the chosen `phraseId`. The app applies it right away if it is running, or at the next start. Until then the widget shows the phrase it drew.
+2. **“Open the app”:** the apps have no second-instance lock, and two copies writing the same database lose data. If the app is running (snapshot refreshed < 75 s ago), the widget sends a `focus` request. If not, it starts the `exe` from the snapshot.
+3. **Dom link:** the buttons open or activate Sagitt.Dom (`focus`). Sending commands from the widget is a separate stage, because the Dom's outbox lives in the memory of its app.
+4. **Tasks:** the task in progress (`task`) + the queue from the Dom (`queue`) as to do, today's entries from `recent` as done, the header `doneToday / dailyGoal`, all from `SubStatus`. No new task logic.
+5. **Slideshow:** the first shared collection `SharedCollections.list(owner: 'browser')`, images only, `previewUrl`. The badge shows the position (`7/40`), not “new”.
 
 ## Review Focus
 
-1. Klik w widget, gdy aplikacja już działa → nie może wystartować druga kopia (utrata danych). Test w Task 3 (`isRunning`) i Task 9.
-2. Stary `panic` czekający w kolejce nie może odpalić godziny później przy starcie aplikacji → prośby `panic` starsze niż 10 s są pomijane. Test w Task 3.
-3. Kilka rerolli przy zamkniętej aplikacji → stosowany tylko najnowszy. Test w Task 3.
-4. Zmiana DPI lub rozdzielczości → zapisane pozycje poza ekranem lub nachodzące na siebie → przycięcie do siatki i przesunięcie na wolne pole. Test w Task 5.
-5. Brak bazy, brak aplikacji albo snapshot ze starszej wersji → pusty stan widgetu, bez wyjątku. Test w Task 2 i Task 3.
+1. A click on a widget while the app is already running → a second copy must not start (data loss). Test in Task 3 (`isRunning`) and Task 9.
+2. An old `panic` waiting in the queue must not fire hours later when the app starts → `panic` requests older than 10 s are skipped. Test in Task 3.
+3. Several rerolls with the app closed → only the newest is applied. Test in Task 3.
+4. A DPI or resolution change → saved positions off the screen or overlapping → clamping to the grid and moving to a free cell. Test in Task 5.
+5. No database, no app or a snapshot from an older version → an empty widget state, no exception. Test in Task 2 and Task 3.
 
 ---
 
-### Task 1: Spike — okno na warstwie pulpitu z regionem (ryzyko projektu)
+### Task 1: Spike — a window on the desktop layer with a region (the project's risk)
 
-Najpierw dowód, że pomysł działa. Bez UI widgetów.
+First the proof that the idea works. No widget UI.
 
 **Files:**
-- Create: `SagittWidgets/` (`flutter create --platforms=windows --org com.sagittarix --project-name sagitt_widgets SagittWidgets`), `pubspec.yaml` z `sagittarix_core: {path: ../sagittarix_core}`, `win32`, `ffi`
+- Create: `SagittWidgets/` (`flutter create --platforms=windows --org com.sagittarix --project-name sagitt_widgets SagittWidgets`), `pubspec.yaml` with `sagittarix_core: {path: ../sagittarix_core}`, `win32`, `ffi`
 - Create: `SagittWidgets/lib/win/desktop_window.dart`
 - Modify: `SagittWidgets/lib/main.dart`
 
 **Interfaces:**
 - Produces (`desktop_window.dart`):
-  - `Future<void> attachToDesktop()`: okno bez ramki, przezroczyste, bez ikony na pasku, na obszarze roboczym monitora głównego, przypięte do warstwy pulpitu (WorkerW/Progman, jak Rainmeter „On Desktop”), odporne na Win+D.
-  - `void setRegion(List<Rect> rects)`: region okna = suma prostokątów (piksele fizyczne); `[]` = całe okno.
-  - `Size iconCell()`: odstęp ikon pulpitu w px fizycznych (`SystemParametersInfo SPI_ICONHORIZONTALSPACING/SPI_ICONVERTICALSPACING`).
+  - `Future<void> attachToDesktop()`: a frameless, transparent window with no taskbar icon, over the work area of the primary monitor, attached to the desktop layer (WorkerW/Progman, like Rainmeter's “On Desktop”), resistant to Win+D.
+  - `void setRegion(List<Rect> rects)`: window region = the union of the rectangles (physical pixels); `[]` = the whole window.
+  - `Size iconCell()`: desktop icon spacing in physical px (`SystemParametersInfo SPI_ICONHORIZONTALSPACING/SPI_ICONVERTICALSPACING`).
   - `double dpiScale()`, `Rect workArea()`.
-  - `Stream<void> explorerRestarted()`: komunikat `TaskbarCreated`, po którym trzeba ponownie wywołać `attachToDesktop()`.
+  - `Stream<void> explorerRestarted()`: the `TaskbarCreated` message, after which `attachToDesktop()` has to be called again.
 
-- [ ] **Step 1:** Utwórz projekt i zależności; `flutter pub get` przechodzi.
-- [ ] **Step 2:** `main.dart` rysuje 2 kolorowe prostokąty w miejscach pól (1,1)–(4,2) i (6,1)–(7,2), z regionem tylko na nie.
-- [ ] **Step 3: Weryfikacja ręczna** (`flutter run -d windows`):
-  - prostokąty leżą pod innymi oknami, a kliknięcia obok trafiają w pulpit i ikony,
-  - po Win+D i po `taskkill /f /im explorer.exe & start explorer` prostokąty wracają,
-  - przy skalowaniu 150% wielkości pola rosną proporcjonalnie.
-  Zapisz wyniki w `SagittWidgets/README.md` (sekcja „Desktop layer”). **Jeśli Win+D lub restart Eksploratora nie da się opanować, zatrzymaj się i wróć do autora**, bo to podważa podejście A.
+- [ ] **Step 1:** Create the project and dependencies; `flutter pub get` passes.
+- [ ] **Step 2:** `main.dart` draws 2 colored rectangles at the cells (1,1)–(4,2) and (6,1)–(7,2), with a region only on them.
+- [ ] **Step 3: Manual check** (`flutter run -d windows`):
+  - the rectangles lie under other windows, and clicks next to them reach the desktop and icons,
+  - after Win+D and after `taskkill /f /im explorer.exe & start explorer` the rectangles come back,
+  - at 150% scaling the cell sizes grow in proportion.
+  Write the results in `SagittWidgets/README.md` (section “Desktop layer”). **If Win+D or an Explorer restart cannot be handled, stop and go back to the author**, because that undermines approach A.
 - [ ] **Step 4: Commit** `feat(widgets): desktop-layer window spike`
 
-### Task 2: Rdzeń — odczyt cudzych dokumentów bez rejestracji
+### Task 2: Core — reading other components' documents without registration
 
 **Files:**
 - Modify: `sagittarix_core/lib/src/store/sagittarix_store.dart`, `sagittarix_store_native.dart`, `sagittarix_store_web.dart`
@@ -75,19 +75,19 @@ Najpierw dowód, że pomysł działa. Bez UI widgetów.
 
 **Interfaces:**
 - Produces:
-  - `Future<String?> readSagittarixDocument(String componentId, String key)`: `SELECT value FROM <id>_kv WHERE key=?`; `null`, gdy brak tabeli lub klucza; nic nie zapisuje (żadnego wpisu w `sagittarix_components`). Web: `null`.
-  - `Future<int> sagittarixDataVersion()`: `PRAGMA data_version` na wspólnym połączeniu (zmienia się po zapisie z innego procesu). Web: `0`.
+  - `Future<String?> readSagittarixDocument(String componentId, String key)`: `SELECT value FROM <id>_kv WHERE key=?`; `null` when the table or key is missing; writes nothing (no entry in `sagittarix_components`). Web: `null`.
+  - `Future<int> sagittarixDataVersion()`: `PRAGMA data_version` on the shared connection (it changes after a write from another process). Web: `0`.
 
-- [ ] **Step 1: Testy** (z `debugUseSagittarixDatabaseAt` na pliku tymczasowym):
+- [ ] **Step 1: Tests** (with `debugUseSagittarixDatabaseAt` on a temporary file):
   - `reads a key another component wrote`: `openSagittarixComponent('puppy',…)`, `setString('state','{"x":1}')` → `readSagittarixDocument('puppy','state') == '{"x":1}'`.
-  - `missing component returns null and registers nothing`: `readSagittarixDocument('nope','k') == null` i `SELECT count(*) FROM sagittarix_components WHERE id='nope'` = 0.
-  - `data version changes after a write from another connection`: drugie połączenie `sqlite3.open(path)` zapisuje do `puppy_kv` → `sagittarixDataVersion()` różni się od poprzedniego odczytu.
-- [ ] **Step 2:** `cd sagittarix_core && flutter test test/read_document_test.dart` → FAIL (brak funkcji).
-- [ ] **Step 3:** Implementacja; nazwę tabeli waliduj tym samym regexem co id komponentu (`^[a-z][a-z0-9_]{1,31}$`), bo idzie do SQL.
-- [ ] **Step 4:** Test → PASS; `flutter test` całego rdzenia → PASS.
+  - `missing component returns null and registers nothing`: `readSagittarixDocument('nope','k') == null` and `SELECT count(*) FROM sagittarix_components WHERE id='nope'` = 0.
+  - `data version changes after a write from another connection`: a second connection `sqlite3.open(path)` writes to `puppy_kv` → `sagittarixDataVersion()` differs from the previous reading.
+- [ ] **Step 2:** `cd sagittarix_core && flutter test test/read_document_test.dart` → FAIL (no function).
+- [ ] **Step 3:** Implementation; validate the table name with the same regex as the component id (`^[a-z][a-z0-9_]{1,31}$`), because it goes into the SQL.
+- [ ] **Step 4:** Test → PASS; `flutter test` of the whole core → PASS.
 - [ ] **Step 5: Commit** `feat(core): read other components' documents read-only`
 
-### Task 3: Rdzeń — most widgetów (snapshot, prośby, losowanie)
+### Task 3: Core — the widget bridge (snapshot, requests, draw)
 
 **Files:**
 - Create: `sagittarix_core/lib/src/widgets/widget_bridge.dart`, `sagittarix_core/lib/widget_bridge.dart` (export)
@@ -96,61 +96,61 @@ Najpierw dowód, że pomysł działa. Bez UI widgetów.
 **Interfaces:**
 - Consumes: `readSagittarixDocument`, `sagittarixDataVersion` (Task 2), `SubStatus` (`dom/sub_status.dart`).
 - Produces:
-  - `T? pickWeighted<T>(List<T> items, double Function(T) weight, {bool Function(T)? avoid, Random? random})`: logika obecnego `_pickPhrase` (pomija `avoid` tylko przy >1 elemencie; puste → `null`).
+  - `T? pickWeighted<T>(List<T> items, double Function(T) weight, {bool Function(T)? avoid, Random? random})`: the logic of the current `_pickPhrase` (skips `avoid` only with >1 element; empty → `null`).
   - `class WidgetPhrase { String id; String text; double weight; }` + `toJson`/`fromJson`.
-  - `class WidgetSnapshot { String app; String exe; int accent; bool neutral; Map<String,Object?> status; WidgetPhrase? phrase; List<WidgetPhrase> phrases; int lastRequestId; DateTime at; SubStatus get subStatus; bool isRunning(DateTime now) /* at < 75 s temu */; }` + `toJson`/`fromJson` (brakujące pola → wartości domyślne, nigdy wyjątek).
+  - `class WidgetSnapshot { String app; String exe; int accent; bool neutral; Map<String,Object?> status; WidgetPhrase? phrase; List<WidgetPhrase> phrases; int lastRequestId; DateTime at; SubStatus get subStatus; bool isRunning(DateTime now) /* at < 75 s ago */; }` + `toJson`/`fromJson` (missing fields → defaults, never an exception).
   - `const widgetSnapshotKey = 'widget_snapshot'`.
   - `enum WidgetRequestKind { reroll, panic, focus }`; `class WidgetRequest { int id /* microsecondsSinceEpoch */; String app; WidgetRequestKind kind; String? phraseId; }` + JSON.
   - `Future<WidgetSnapshot?> readWidgetSnapshot(String app)`.
-  - `Future<List<WidgetRequest>> pendingWidgetRequests(String app, int lastHandled)`: czyta `widgets`/`requests`, filtruje po `app` i `id > lastHandled`, po kolei.
-  - `List<WidgetRequest> requestsToApply(List<WidgetRequest> pending, DateTime now)`: zostawia **ostatni** `reroll`, ostatni `focus`, `panic` tylko młodszy niż 10 s; kolejność według `id`.
-  - `class WidgetRequestWatcher { WidgetRequestWatcher({required String app, required int Function() lastHandled, required Future<void> Function(WidgetRequest) onRequest, required Future<void> Function() heartbeat}); void start(); void stop(); }`: co 1 s sprawdza `sagittarixDataVersion()`, przy zmianie czyta prośby i woła `onRequest` dla `requestsToApply`; co 30 s woła `heartbeat`.
+  - `Future<List<WidgetRequest>> pendingWidgetRequests(String app, int lastHandled)`: reads `widgets`/`requests`, filters by `app` and `id > lastHandled`, in order.
+  - `List<WidgetRequest> requestsToApply(List<WidgetRequest> pending, DateTime now)`: keeps the **last** `reroll`, the last `focus`, `panic` only if younger than 10 s; ordered by `id`.
+  - `class WidgetRequestWatcher { WidgetRequestWatcher({required String app, required int Function() lastHandled, required Future<void> Function(WidgetRequest) onRequest, required Future<void> Function() heartbeat}); void start(); void stop(); }`: checks `sagittarixDataVersion()` every 1 s, on a change reads the requests and calls `onRequest` for `requestsToApply`; calls `heartbeat` every 30 s.
 
-- [ ] **Step 1: Testy:**
-  - `pickWeighted avoids current when possible` (2 elementy, `avoid` jednego, seed → zawsze drugi); `single item is returned even if avoided`; `empty → null`.
-  - `snapshot from older app parses with defaults`: `WidgetSnapshot.fromJson({'app':'puppy'})` → `phrases.isEmpty`, `lastRequestId == 0`, `subStatus.level` bez wyjątku.
+- [ ] **Step 1: Tests:**
+  - `pickWeighted avoids current when possible` (2 elements, `avoid` one, seed → always the other); `single item is returned even if avoided`; `empty → null`.
+  - `snapshot from older app parses with defaults`: `WidgetSnapshot.fromJson({'app':'puppy'})` → `phrases.isEmpty`, `lastRequestId == 0`, `subStatus.level` without an exception.
   - `isRunning`: `at = now − 74 s` → true, `now − 76 s` → false.
-  - `only newest reroll is applied`: 3× reroll → 1 (ostatni).
-  - `stale panic is dropped`: panic `now − 11 s` → pominięty; `now − 2 s` → zostaje.
+  - `only newest reroll is applied`: 3× reroll → 1 (the last).
+  - `stale panic is dropped`: panic `now − 11 s` → skipped; `now − 2 s` → stays.
   - `pending filters by app and lastHandled`.
 - [ ] **Step 2:** `flutter test test/widget_bridge_test.dart` → FAIL.
-- [ ] **Step 3:** Implementacja.
+- [ ] **Step 3:** Implementation.
 - [ ] **Step 4:** Test → PASS.
 - [ ] **Step 5: Commit** `feat(core): widget bridge (snapshots, requests, weighted pick)`
 
-### Task 4: puppy i kitty — snapshot, prośby, wspólne losowanie
+### Task 4: puppy and kitty — snapshot, requests, shared draw
 
-Te same zmiany w `SagittPuppy/lib/main.dart` i `SagittKitty/lib/main.dart` (pliki są niemal identyczne).
+The same changes in `SagittPuppy/lib/main.dart` and `SagittKitty/lib/main.dart` (the files are almost identical).
 
 **Files:**
 - Modify: `SagittPuppy/lib/main.dart`, `SagittKitty/lib/main.dart`
 - Test: `SagittPuppy/test/widget_bridge_app_test.dart`, `SagittKitty/test/widget_bridge_app_test.dart`
 
 **Interfaces:**
-- Consumes: wszystko z Task 3.
-- Produces: w komponencie aplikacji klucz `widget_snapshot`, w którym:
+- Consumes: everything from Task 3.
+- Produces: in the app's component, the key `widget_snapshot`, in which:
   - `status` = `_domStatus()`, `phrase` = `_currentPhrase(data, now)`,
   - `phrases` = `_eligiblePhrases(data, now)` (banner),
   - `accent` = `data.accentColor`, `neutral` = `data.neutralMode`,
   - `exe` = `Platform.resolvedExecutable`, `lastRequestId`, `at`.
 
-- [ ] **Step 1: Testy** (wzorem `test/app_smoke_test.dart`):
-  - `buildWidgetSnapshot` z danymi z 3 frazami (jedna wyłączona) → `phrases.length == 2`, `phrase.id == currentPhraseId`.
-  - `applyWidgetRequest(reroll, phraseId: X)`: X kwalifikuje się → `currentPhraseId == X`; X nie kwalifikuje się → wylosowana inna kwalifikująca się.
-- [ ] **Step 2:** Testy → FAIL.
-- [ ] **Step 3:** Implementacja:
-  - `_pickPhrase` deleguje do `pickWeighted`.
+- [ ] **Step 1: Tests** (modeled on `test/app_smoke_test.dart`):
+  - `buildWidgetSnapshot` with data of 3 phrases (one turned off) → `phrases.length == 2`, `phrase.id == currentPhraseId`.
+  - `applyWidgetRequest(reroll, phraseId: X)`: X is eligible → `currentPhraseId == X`; X is not eligible → another eligible one is drawn.
+- [ ] **Step 2:** Tests → FAIL.
+- [ ] **Step 3:** Implementation:
+  - `_pickPhrase` delegates to `pickWeighted`.
   - Top-level `WidgetSnapshot buildWidgetSnapshot(LocalAppData data, DateTime now, int lastRequestId)`.
-  - Stan główny publikuje snapshot przy starcie, po każdym `_save` i w `heartbeat`.
-  - `WidgetRequestWatcher` startuje w `initState` stanu głównego:
-    - `reroll` → `_save(copyWith(currentPhraseId: …))` z walidacją,
+  - The main state publishes a snapshot at startup, after every `_save` and in `heartbeat`.
+  - `WidgetRequestWatcher` starts in `initState` of the main state:
+    - `reroll` → `_save(copyWith(currentPhraseId: …))` with validation,
     - `panic` → `_doPanic()`,
     - `focus` → `windowManager.show()` + `focus()`.
-  - `lastRequestId` w pamięci, publikowany w snapshocie.
-- [ ] **Step 4:** Testy → PASS; `flutter test` w obu aplikacjach → PASS.
+  - `lastRequestId` in memory, published in the snapshot.
+- [ ] **Step 4:** Tests → PASS; `flutter test` in both apps → PASS.
 - [ ] **Step 5: Commit** `feat(puppy,kitty): publish widget snapshot and handle widget requests`
 
-### Task 5: Siatka i układ (czysta logika)
+### Task 5: Grid and layout (pure logic)
 
 **Files:**
 - Create: `SagittWidgets/lib/grid.dart`, `SagittWidgets/lib/layout_store.dart`
@@ -158,27 +158,27 @@ Te same zmiany w `SagittPuppy/lib/main.dart` i `SagittKitty/lib/main.dart` (plik
 
 **Interfaces:**
 - Produces:
-  - `enum WidgetKind { phrase, progress, tasks, domLink, slideshow, panic, timer }` z `int get cols`, `int get rows` (rozmiary z Global Constraints).
+  - `enum WidgetKind { phrase, progress, tasks, domLink, slideshow, panic, timer }` with `int get cols`, `int get rows` (sizes from Global Constraints).
   - `class Placement { WidgetKind kind; int col; int row; Rect rectIn(GridSpec g); bool overlaps(Placement o); }`.
   - `class GridSpec { Size cell; int cols; int rows; static GridSpec fromArea(Rect workArea, Size cell); }`.
-  - `Placement snap(GridSpec g, WidgetKind kind, Offset topLeft)`: najbliższe pole, przycięte do siatki.
-  - `Placement? nearestFree(GridSpec g, Placement want, List<Placement> others)`: najbliższe wolne pole (odległość w polach), `null` przy pełnej siatce.
-  - `List<Placement> reflow(GridSpec g, List<Placement> saved)`: przycina do siatki i rozsuwa kolizje (po kolei, pierwszy zostaje).
-  - `LayoutStore`: `Future<List<Placement>> load()` / `save(List<Placement>)`, `bool neutral`, `String source` (`'puppy'|'kitty'`); trzymane w komponencie `widgets` (`openSagittarixComponent('widgets', name: 'SagittWidgets', version: 1)`), klucz `layout`. Domyślny układ jak na makiecie pulpitu.
+  - `Placement snap(GridSpec g, WidgetKind kind, Offset topLeft)`: the nearest cell, clamped to the grid.
+  - `Placement? nearestFree(GridSpec g, Placement want, List<Placement> others)`: the nearest free cell (distance in cells), `null` when the grid is full.
+  - `List<Placement> reflow(GridSpec g, List<Placement> saved)`: clamps to the grid and separates collisions (in order, the first one stays).
+  - `LayoutStore`: `Future<List<Placement>> load()` / `save(List<Placement>)`, `bool neutral`, `String source` (`'puppy'|'kitty'`); kept in the component `widgets` (`openSagittarixComponent('widgets', name: 'SagittWidgets', version: 1)`), key `layout`. The default layout is as in the desktop mockup.
   - `rectIn` = `col*cell.w + 4, row*cell.h + 4, cols*cell.w − 8, rows*cell.h − 8`.
 
-- [ ] **Step 1: Testy:**
-  - `snap rounds to nearest cell`: pole 76×76, `Offset(10*76+31, 6*76+22)` → (10, 6).
-  - `snap clamps inside grid`: 4×2 upuszczony na ostatniej kolumnie → `col == cols − 4`.
-  - `nearestFree skips occupied`: (10,6) zajęte przez 2×2 → wynik nie nachodzi na nie i jest najbliższy.
-  - `reflow after smaller screen` (Review Focus 4): układ z siatki 20×12 na 14×9 → wszystkie w siatce, bez kolizji.
+- [ ] **Step 1: Tests:**
+  - `snap rounds to nearest cell`: cell 76×76, `Offset(10*76+31, 6*76+22)` → (10, 6).
+  - `snap clamps inside grid`: a 4×2 dropped on the last column → `col == cols − 4`.
+  - `nearestFree skips occupied`: (10,6) taken by a 2×2 → the result does not overlap it and is the nearest.
+  - `reflow after smaller screen` (Review Focus 4): a layout from a 20×12 grid on 14×9 → all inside the grid, no collisions.
   - `rectIn applies 4 px margin`.
 - [ ] **Step 2:** `cd SagittWidgets && flutter test test/grid_test.dart` → FAIL.
-- [ ] **Step 3:** Implementacja.
+- [ ] **Step 3:** Implementation.
 - [ ] **Step 4:** Test → PASS.
 - [ ] **Step 5: Commit** `feat(widgets): icon grid, snapping and layout store`
 
-### Task 6: Dane ekosystemu
+### Task 6: Ecosystem data
 
 **Files:**
 - Create: `SagittWidgets/lib/data/ecosystem.dart`
@@ -187,34 +187,34 @@ Te same zmiany w `SagittPuppy/lib/main.dart` i `SagittKitty/lib/main.dart` (plik
 **Interfaces:**
 - Consumes: Task 2, Task 3, `SharedCollections.list`, `SubStatus.fromJson`.
 - Produces:
-  - `class EcosystemState { WidgetSnapshot? app; SubStatus? dom /* z 'dom'/'link' → last_status */; DateTime? domAt; List<SharedMediaItem> slides; String? pendingPhraseText; }`.
+  - `class EcosystemState { WidgetSnapshot? app; SubStatus? dom /* from 'dom'/'link' → last_status */; DateTime? domAt; List<SharedMediaItem> slides; String? pendingPhraseText; }`.
   - `class Ecosystem extends ValueNotifier<EcosystemState> { Ecosystem(LayoutStore store); void start(); Future<void> reroll(); Future<void> panic(); Future<void> open(String app); }`:
-    - odpytuje `sagittarixDataVersion()` co 2 s i przeładowuje przy zmianie,
-    - `reroll` losuje `pickWeighted(app.phrases, avoid: bieżąca)`, dopisuje `WidgetRequest` do `widgets`/`requests` (lista przycięta do 50 najnowszych) i ustawia `pendingPhraseText`, dopóki `app.lastRequestId < id`,
-    - `open` przy `isRunning` wysyła `focus`, w przeciwnym razie `Process.start(exe, [], mode: ProcessStartMode.detached)`,
-    - `panic` wysyła `panic`.
+    - polls `sagittarixDataVersion()` every 2 s and reloads on a change,
+    - `reroll` draws `pickWeighted(app.phrases, avoid: current)`, appends a `WidgetRequest` to `widgets`/`requests` (the list trimmed to the 50 newest) and sets `pendingPhraseText` as long as `app.lastRequestId < id`,
+    - `open` with `isRunning` sends `focus`, otherwise `Process.start(exe, [], mode: ProcessStartMode.detached)`,
+    - `panic` sends `panic`.
 
-- [ ] **Step 1: Testy** (baza tymczasowa, snapshot zapisany przez `openSagittarixComponent('puppy')` w teście):
+- [ ] **Step 1: Tests** (a temporary database, the snapshot saved through `openSagittarixComponent('puppy')` in the test):
   - `reroll writes a request and shows pending phrase until handled`,
-  - `open sends focus when app is running and never starts a process` (wstrzyknięty `processStarter`, który ma nie zostać wywołany),
+  - `open sends focus when app is running and never starts a process` (an injected `processStarter` that must not be called),
   - `no database → empty state` (Review Focus 5).
-- [ ] **Step 2:** Testy → FAIL. **Step 3:** Implementacja. **Step 4:** PASS.
+- [ ] **Step 2:** Tests → FAIL. **Step 3:** Implementation. **Step 4:** PASS.
 - [ ] **Step 5: Commit** `feat(widgets): ecosystem data and requests`
 
-### Task 7: Rdzeń — wspólne cząsteczki
+### Task 7: Core — shared particles
 
 **Files:**
 - Modify: `sagittarix_core/lib/src/ui/sagittarix_effects.dart`
-- Test: `sagittarix_core/test/kit_test.dart` (dopisz)
+- Test: `sagittarix_core/test/kit_test.dart` (add to it)
 
 **Interfaces:**
-- Produces: `class SparkleField extends StatefulWidget { SparkleField({required Color accent, int count = 8, int seed = 0, bool enabled = true}) }`, czyli te same kropki co w `_BackdropPainter` (unoszą się, migoczą, cykl 40 s, ~30 kl./s). `_BackdropPainter` korzysta z tej samej funkcji rysującej `paintSparkles(Canvas, Size, double t, Color accent, List dots, double strength)`, bez zmiany wyglądu.
+- Produces: `class SparkleField extends StatefulWidget { SparkleField({required Color accent, int count = 8, int seed = 0, bool enabled = true}) }`, the same dots as in `_BackdropPainter` (they float, twinkle, 40 s cycle, ~30 fps). `_BackdropPainter` uses the same drawing function `paintSparkles(Canvas, Size, double t, Color accent, List dots, double strength)`, with no change in look.
 
-- [ ] **Step 1: Test** `SparkleField paints nothing when disabled or motion off` (pump, `sagittarixMotion = false` → brak aktywnego tickera).
-- [ ] **Step 2:** FAIL → **Step 3:** implementacja → **Step 4:** PASS + cały `flutter test` rdzenia.
+- [ ] **Step 1: Test** `SparkleField paints nothing when disabled or motion off` (pump, `sagittarixMotion = false` → no active ticker).
+- [ ] **Step 2:** FAIL → **Step 3:** implementation → **Step 4:** PASS + the whole `flutter test` of the core.
 - [ ] **Step 5: Commit** `feat(core): reusable SparkleField`
 
-### Task 8: Widoki 7 widgetów
+### Task 8: Views of the 7 widgets
 
 **Files:**
 - Create: `SagittWidgets/lib/ui/widget_shell.dart`, `SagittWidgets/lib/ui/widgets/{phrase,progress,tasks,dom_link,slideshow,panic,timer}.dart`
@@ -226,26 +226,26 @@ Te same zmiany w `SagittPuppy/lib/main.dart` i `SagittKitty/lib/main.dart` (plik
   - `WidgetShell({required WidgetKind kind, required Color accent, required bool neutral, required bool motion, required Widget child})`,
   - `Widget buildWidget(WidgetKind kind, EcosystemState s, Ecosystem e, {required bool neutral, required bool motion})`.
 
-Wygląd 1:1 z Figmą (strona „Widgety”, warianty Full/Neutral). Teksty:
-- **Phrase:** pełny = tekst frazy; neutralny = `Hidden · hover to reveal` (najechanie pokazuje frazę). Przycisk `Reroll`.
-- **Progress:** `Lv N`, `xp / xpForNext XP` (neutralny `NN%`), `N-day streak` (neutralny `N d`).
-- **Tasks:** zadania wg punktu 4 z doprecyzowań; neutralny: `done / goal`, `done today`, `Next · HH:mm`; klik → `open(app)`.
-- **Dom link:** `puppy · connected` jeśli `domAt` < 2 min, inaczej `last seen HH:mm`; neutralny `Connected`; przyciski → `open('dom')`.
-- **Slideshow:** crossfade co 8 s, neutralny zakryty ikoną eye-off.
-- **Panic:** `STOP` z `NeonPulse`.
-- **Timer:** sesja z `SubStatus.session` lub zadanie z `task`, pierścień ubywa; bez sesji widget pokazuje `No timer`.
-- **Ruch** wg panelu „Motion spec”, sterowany `motion`.
+The look is 1:1 with Figma (page “Widgety”, Full/Neutral variants). Texts:
+- **Phrase:** full = the phrase text; neutral = `Hidden · hover to reveal` (hovering shows the phrase). `Reroll` button.
+- **Progress:** `Lv N`, `xp / xpForNext XP` (neutral `NN%`), `N-day streak` (neutral `N d`).
+- **Tasks:** tasks according to item 4 of the refinements; neutral: `done / goal`, `done today`, `Next · HH:mm`; click → `open(app)`.
+- **Dom link:** `puppy · connected` if `domAt` < 2 min, otherwise `last seen HH:mm`; neutral `Connected`; buttons → `open('dom')`.
+- **Slideshow:** crossfade every 8 s, neutral covered with an eye-off icon.
+- **Panic:** `STOP` with `NeonPulse`.
+- **Timer:** the session from `SubStatus.session` or the task from `task`, the ring runs down; without a session the widget shows `No timer`.
+- **Motion** according to the “Motion spec” panel, controlled by `motion`.
 
-- [ ] **Step 1: Testy (widget tests):**
-  - `neutral phrase hides text` (brak tekstu frazy, jest `Hidden · hover to reveal`),
-  - `panic looks the same in both modes` (ten sam tekst `STOP` i kolor `0xFFFF6B81`),
-  - `missing data shows empty states` (`EcosystemState()` → każdy widget buduje się bez wyjątku),
+- [ ] **Step 1: Tests (widget tests):**
+  - `neutral phrase hides text` (no phrase text, `Hidden · hover to reveal` is there),
+  - `panic looks the same in both modes` (the same text `STOP` and color `0xFFFF6B81`),
+  - `missing data shows empty states` (`EcosystemState()` → every widget builds without an exception),
   - `reroll button calls ecosystem.reroll`.
-- [ ] **Step 2:** FAIL → **Step 3:** implementacja → **Step 4:** PASS.
-- [ ] **Step 5:** Ręcznie porównaj zrzut (`flutter run`) z Figmą.
+- [ ] **Step 2:** FAIL → **Step 3:** implementation → **Step 4:** PASS.
+- [ ] **Step 5:** Compare a screenshot (`flutter run`) with Figma by hand.
 - [ ] **Step 6: Commit** `feat(widgets): seven widget views`
 
-### Task 9: Pulpit — rozmieszczenie, przeciąganie, region, ruch
+### Task 9: Desktop — placement, dragging, region, motion
 
 **Files:**
 - Create: `SagittWidgets/lib/ui/desktop_canvas.dart`, `SagittWidgets/lib/win/motion_gate.dart`
@@ -256,45 +256,45 @@ Wygląd 1:1 z Figmą (strona „Widgety”, warianty Full/Neutral). Teksty:
 - Consumes: Task 1, 5, 6, 8.
 - Produces:
   - `DesktopCanvas({required GridSpec grid, required LayoutStore store, required Ecosystem eco, required ValueListenable<bool> motion})`,
-  - `MotionGate extends ValueNotifier<bool>` (co 5 s: `sagittarixMotion`, `SPI_GETCLIENTAREAANIMATION`, okno pełnoekranowe na pierwszym planie przez `SHQueryUserNotificationState`, bateria przez `GetSystemPowerStatus`).
+  - `MotionGate extends ValueNotifier<bool>` (every 5 s: `sagittarixMotion`, `SPI_GETCLIENTAREAANIMATION`, a full-screen window in the foreground through `SHQueryUserNotificationState`, battery through `GetSystemPowerStatus`).
 
-Zachowanie:
-- `Stack` widgetów w `rectIn`.
-- **Przeciąganie:**
-  - region = cały ekran, siatka z przerywanych pól wokół kursora, docelowe pole w akcencie z poświatą, podpowiedź `C × R · snap to icon grid`,
-  - po puszczeniu: `snap`, a przy kolizji `nearestFree`; skok spring 200 ms; `store.save`; region z powrotem do prostokątów widgetów,
-  - Esc przerywa i wraca widget na miejsce.
-- Po starcie i po `explorerRestarted`: `attachToDesktop`, `reflow`, `setRegion`.
+Behavior:
+- A `Stack` of widgets in `rectIn`.
+- **Dragging:**
+  - region = the whole screen, a grid of dashed cells around the cursor, the target cell in the accent with a glow, the hint `C × R · snap to icon grid`,
+  - on release: `snap`, and on a collision `nearestFree`; a spring jump of 200 ms; `store.save`; the region back to the widgets' rectangles,
+  - Esc cancels and puts the widget back in its place.
+- After startup and after `explorerRestarted`: `attachToDesktop`, `reflow`, `setRegion`.
 
-- [ ] **Step 1: Testy:**
-  - `drop snaps and saves` (symulowany drag → `store.save` z nowym `col/row`),
+- [ ] **Step 1: Tests:**
+  - `drop snaps and saves` (a simulated drag → `store.save` with the new `col/row`),
   - `drop on occupied cell moves to nearest free`,
   - `escape cancels drag`.
-- [ ] **Step 2:** FAIL → **Step 3:** implementacja → **Step 4:** PASS.
-- [ ] **Step 5: Weryfikacja ręczna:**
-  - przeciąganie wszystkich 7 widgetów, kliknięcia obok trafiają w pulpit,
-  - CPU w Menedżerze zadań przy bezczynności < 2%, a przy grze pełnoekranowej animacje stoją.
+- [ ] **Step 2:** FAIL → **Step 3:** implementation → **Step 4:** PASS.
+- [ ] **Step 5: Manual check:**
+  - dragging all 7 widgets, clicks next to them reach the desktop,
+  - CPU in Task Manager when idle < 2%, and with a full-screen game the animations stand still.
 - [ ] **Step 6: Commit** `feat(widgets): desktop canvas with snapping and motion gate`
 
-### Task 10: Zasobnik, skrót, autostart, wydanie
+### Task 10: Tray, shortcut, autostart, release
 
 **Files:**
 - Create: `SagittWidgets/lib/tray.dart`
-- Modify: `SagittWidgets/lib/main.dart`, `build_releases.ps1`, `README.md` (tabela aplikacji), `SagittWidgets/README.md`
-- Test: ręcznie
+- Modify: `SagittWidgets/lib/main.dart`, `build_releases.ps1`, `README.md` (table of apps), `SagittWidgets/README.md`
+- Test: by hand
 
 **Interfaces:**
 - Consumes: `LayoutStore`, `DesktopCanvas`.
-- Produces: menu zasobnika `Neutral mode` (przełącznik) · `Hide all  Ctrl+Alt+H` · `Source: puppy / kitty` · `Start with Windows` · `Reset layout` · `Quit`; globalny skrót Ctrl+Alt+H ukrywa i pokazuje wszystko (region `[]` + `hide()`).
+- Produces: the tray menu `Neutral mode` (switch) · `Hide all  Ctrl+Alt+H` · `Source: puppy / kitty` · `Start with Windows` · `Reset layout` · `Quit`; the global shortcut Ctrl+Alt+H hides and shows everything (region `[]` + `hide()`).
 
-- [ ] **Step 1:** Implementacja menu, skrótu (`hotkey_manager`) i autostartu (`launch_at_startup`).
-- [ ] **Step 2: Weryfikacja ręczna:**
-  - każda pozycja menu działa, skrót działa także z innej aplikacji,
-  - przełączenie neutral zmienia wszystkie widgety,
-  - `neutral_mode` włączony w puppy wymusza tryb neutralny.
-- [ ] **Step 3:** Dodaj SagittWidgets do `build_releases.ps1` tak samo jak pozostałe aplikacje Windows; build release przechodzi.
-- [ ] **Step 4: Weryfikacja end-to-end:**
-  - puppy otwarte: Reroll w widgecie zmienia frazę w aplikacji w ≤ 2 s; Panic działa jak przycisk panic w aplikacji,
-  - puppy zamknięte: Reroll pokazuje nową frazę, a po starcie puppy ma tę samą,
-  - Open przy działającej aplikacji nie otwiera drugiej kopii.
+- [ ] **Step 1:** Implementation of the menu, the shortcut (`hotkey_manager`) and autostart (`launch_at_startup`).
+- [ ] **Step 2: Manual check:**
+  - every menu item works, the shortcut works from another app too,
+  - switching neutral changes all widgets,
+  - `neutral_mode` turned on in puppy forces neutral mode.
+- [ ] **Step 3:** Add SagittWidgets to `build_releases.ps1` the same way as the other Windows apps; the release build passes.
+- [ ] **Step 4: End-to-end check:**
+  - puppy open: Reroll in the widget changes the phrase in the app within ≤ 2 s; Panic works like the panic button in the app,
+  - puppy closed: Reroll shows a new phrase, and after it starts puppy has the same one,
+  - Open with the app running does not open a second copy.
 - [ ] **Step 5: Commit** `feat(widgets): tray, hotkey, autostart and release build`

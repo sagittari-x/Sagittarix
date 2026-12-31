@@ -1,32 +1,32 @@
 # SagittWidgets
 
-Widgety Sagittarix na pulpicie Windows. Aplikacja jest bazą, a każdy widget modułem, który dodaje się i usuwa w panelu opcji. Projekt: `../docs/superpowers/specs/2026-11-25-sagittwidgets-design.md` i `../docs/superpowers/specs/2026-12-30-sagittwidgets-modules-design.md`.
+Sagittarix widgets on the Windows desktop. The app is the base, and every widget is a module added and removed in the settings panel. Design: `../docs/superpowers/specs/2026-11-25-sagittwidgets-design.md` and `../docs/superpowers/specs/2026-12-30-sagittwidgets-modules-design.md`.
 
-## Obsługa
+## Use
 
-- Widgety leżą na siatce ikon pulpitu. Przeciągnij widget: pojawia się siatka, a po puszczeniu widget wskakuje na najbliższe wolne pole. Esc przerywa.
-- Menu ikony przy zegarze: `Settings…`, `STOP`, `Neutral mode`, `Hide all` (też Ctrl+Alt+H z dowolnej aplikacji), `Quit`.
-- Panel opcji (`Settings…` albo prawy przycisk na widgecie): dodawanie i usuwanie widgetów, ustawienia każdego z nich, autostart, animacje, skrót ukrywania, źródło danych, układanie od nowa. Zmiany działają od razu; panel zamyka X lub Esc.
-- STOP zatrzymuje Edge, Mantrę i Spiral, wycisza Inspection do końca dnia (co najmniej 12 godzin) i wysyła `panic` do puppy/kitty. Niczego nie zeruje.
-- Tryb neutralny włącza się też sam, gdy w puppy/kitty jest włączony `neutral_mode`.
-- Widget niczego nie zapisuje w danych innych aplikacji: zostawia prośby (`reroll`, `panic`, `focus`) w swoim komponencie `widgets`, a aplikacje je odbierają.
-- Animacje stoją przy wyłączonym ruchu w systemie, przy aplikacji pełnoekranowej i na baterii.
+- The widgets sit on the desktop's icon grid. Drag a widget: the grid appears, and on release the widget jumps to the nearest free cell. Esc cancels.
+- Menu of the icon next to the clock: `Settings…`, `STOP`, `Neutral mode`, `Hide all` (also Ctrl+Alt+H from any app), `Quit`.
+- Settings panel (`Settings…` or the right mouse button on a widget): adding and removing widgets, the settings of each one, autostart, animations, the hide shortcut, the data source, laying everything out again. Changes work right away; X or Esc closes the panel.
+- STOP stops Edge, Mantra and Spiral, silences Inspection until the end of the day (at least 12 hours) and sends `panic` to puppy/kitty. It resets nothing.
+- Neutral mode also turns on by itself when `neutral_mode` is on in puppy/kitty.
+- A widget writes nothing into the data of other apps: it leaves requests (`reroll`, `panic`, `focus`) in its own component `widgets`, and the apps pick them up.
+- Animations stand still when motion is turned off in the system, with a full-screen app and on battery.
 
-## Nowy moduł
+## A new module
 
-Jeden plik w `lib/modules/` z opisem `WidgetModule` (identyfikator, nazwa, rozmiar w polach, ustawienia, wygląd) i jeden wpis w `lib/modules/all.dart`. Panel sam pokaże jego ustawienia. Własne dane moduł trzyma w `ModuleData` (klucz `module:<id>`). To, co działa samo przez jakiś czas, dziedziczy po `RunningState`: czeka przy ukrytych widgetach i kończy się na STOP. Identyfikatora nie zmieniaj, bo jest w zapisanych układach.
+One file in `lib/modules/` with a `WidgetModule` description (identifier, name, size in cells, settings, look) and one entry in `lib/modules/all.dart`. The panel shows its settings by itself. A module keeps its own data in `ModuleData` (key `module:<id>`). Anything that runs by itself for some time inherits from `RunningState`: it waits while the widgets are hidden and ends on STOP. Do not change the identifier, because it is in saved layouts.
 
-Instalator: `powershell -ExecutionPolicy Bypass -File tool/build_installer.ps1`.
+Installer: `powershell -ExecutionPolicy Bypass -File tool/build_installer.ps1`.
 
 ## Desktop layer
 
-Jedno okno Flutter na obszarze roboczym monitora głównego (`lib/win/desktop_window.dart`):
+One Flutter window over the work area of the primary monitor (`lib/win/desktop_window.dart`):
 
-- na czas panelu opcji staje się zwykłym oknem z klawiaturą, a na czas wezwania Inspection jest nad innymi oknami, ale bez klawiatury (`WindowLayer`),
-- bez ramki, przezroczyste (`window_manager`), `WS_EX_TOOLWINDOW` (bez paska zadań) i `WS_EX_NOACTIVATE` (klik nie wyciąga go nad inne okna),
-- właścicielem okna jest `Progman`, dzięki czemu Win+D go nie chowa,
-- `SetWindowRgn` przycina okno do prostokątów widgetów, więc kliknięcia obok trafiają w pulpit,
-- po restarcie Eksploratora (stary `Progman` znika) okno jest podpinane ponownie.
+- while the settings panel is open it becomes an ordinary window with the keyboard, and during an Inspection call it is above other windows, but without the keyboard (`WindowLayer`),
+- frameless, transparent (`window_manager`), `WS_EX_TOOLWINDOW` (not on the taskbar) and `WS_EX_NOACTIVATE` (a click does not bring it above other windows),
+- the window's owner is `Progman`, so Win+D does not hide it,
+- `SetWindowRgn` clips the window to the widgets' rectangles, so clicks next to them reach the desktop,
+- after an Explorer restart (the old `Progman` disappears) the window is attached again.
 
-Sprawdzone 2026-11-25 (Windows 11, 100%): okno leży pod innymi oknami, przetrwało Win+D (`Shell.Application.ToggleDesktop`), alfa i zaokrąglenia działają, siatka ikon zgłoszona przez system: 110×80 px.
-Do sprawdzenia ręcznie: restart Eksploratora, skalowanie 150%.
+Checked 2026-11-25 (Windows 11, 100%): the window lies under other windows, survived Win+D (`Shell.Application.ToggleDesktop`), alpha and rounded corners work, icon grid reported by the system: 110×80 px.
+To check by hand: Explorer restart, 150% scaling.

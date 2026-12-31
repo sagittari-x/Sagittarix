@@ -1,35 +1,34 @@
-# Grafiki interfejsu
+# Interface images
 
-Aplikacja ma trzy wbudowane zestawy grafik, przełączane w Slut Settings →
+The app has three built-in image sets, switched in Slut Settings →
 Appearance → Artwork:
 
-- `places/` — lokacje (buduar, kasyno, biblioteka akademii…), domyślny,
-- `objects/` — przedmioty (neonowe serce, ruletka, puchar…),
-- `sluts/` — szczupły, wyraźnie dorosły sissy od stóp do głowy w czarnym,
-  błyszczącym lateksie (bez skóry i twarzy), z różową bielizną, korkami i
-  klatką noszonymi na lateksie
-  (`tool/generate_ui_art.py`). Ma też własne trofea z zabawkami w
-  `sluts/trophies/`; brakujące kategorie biorą grafikę z `trophies/`.
+- `places/` — locations (boudoir, casino, academy library…), the default,
+- `objects/` — objects (neon heart, roulette wheel, trophy cup…),
+- `sluts/` — a slim, clearly adult sissy covered head to toe in black, shiny
+  latex (no skin or face), with pink lingerie, plugs and a cage worn over the
+  latex (`tool/generate_ui_art.py`). It also has its own trophies with toys in
+  `sluts/trophies/`; missing categories take the image from `trophies/`.
 
-Plik wrzucony bezpośrednio do `assets/ui/` (np. `assets/ui/hero.png`) ma
-pierwszeństwo przed wszystkimi zestawami — tak podmienisz pojedynczą grafikę.
+A file placed directly in `assets/ui/` (e.g. `assets/ui/hero.png`) takes
+precedence over all sets — this is how you replace a single image.
 
-Wrzuć tutaj grafiki (np. z ComfyUI), a aplikacja pokaże je automatycznie
-zamiast pasiastych pól zastępczych. Nazwa pliku decyduje, gdzie trafi grafika.
-Obsługiwane rozszerzenia: `.webp`, `.png`, `.jpg`, `.jpeg` (małymi literami).
-Jeśli istnieje kilka wersji, wygrywa kolejność: webp → png → jpg → jpeg.
+Put images here (e.g. from ComfyUI) and the app will show them automatically
+instead of the striped placeholders. The file name decides where the image goes.
+Supported extensions: `.webp`, `.png`, `.jpg`, `.jpeg` (lowercase).
+If there are several versions, the order is: webp → png → jpg → jpeg.
 
-| Plik | Miejsce | Proporcje |
+| File | Place | Aspect ratio |
 |---|---|---|
-| `hero.*` | duża karta na ekranie głównym | 16:9 (np. 1600×900) |
-| `card_tasks.*` | karta „Task roulette” | 16:10 (np. 960×600) |
-| `card_phrases.*` | karta „Dirty Talk” | 16:10 |
-| `card_trophies.*` | karta „Slut Trophies” | 16:10 |
-| `card_academy.*` | karta „Sissy Academy” | 16:10 |
-| `card_chastity.*` | karta „Chastity log” | 16:10 |
-| `card_progress.*` | karta „Progress & counters” | 16:10 |
-| `sidebar_mascot.*` | grafika w menu bocznym (szeroki ekran) | 1.6:1 (np. 640×400) |
+| `hero.*` | large card on the home screen | 16:9 (e.g. 1600×900) |
+| `card_tasks.*` | “Task roulette” card | 16:10 (e.g. 960×600) |
+| `card_phrases.*` | “Dirty Talk” card | 16:10 |
+| `card_trophies.*` | “Slut Trophies” card | 16:10 |
+| `card_academy.*` | “Sissy Academy” card | 16:10 |
+| `card_chastity.*` | “Chastity log” card | 16:10 |
+| `card_progress.*` | “Progress & counters” card | 16:10 |
+| `sidebar_mascot.*` | image in the side menu (wide screen) | 1.6:1 (e.g. 640×400) |
 
-Grafiki są przycinane do proporcji pola (`BoxFit.cover`), więc ważny motyw
-trzymaj blisko środka. Po dodaniu pliku zrestartuj aplikację (hot reload nie
-odświeża listy zasobów).
+Images are cropped to the aspect ratio of their slot (`BoxFit.cover`), so keep
+the important part near the center. After adding a file, restart the app (hot
+reload does not refresh the asset list).

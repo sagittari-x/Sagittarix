@@ -7,7 +7,7 @@ enum BooruEngine {
   final String label;
 }
 
-/// Serwis booru skonfigurowany w aplikacji.
+/// A booru site configured in the app.
 class BooruSource {
   const BooruSource({
     required this.id,

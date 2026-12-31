@@ -1,111 +1,111 @@
-# SagittWidgets — projekt
+# SagittWidgets — design
 
-Data: 2026-11-25 · Status: do akceptacji · Makiety: Figma „SagittWidgets — prototypy” (zaakceptowane 2026-11-25)
+Date: 2026-11-25 · Status: awaiting approval · Mockups: Figma “SagittWidgets — prototypy” (approved 2026-11-25)
 
-## Po co
+## Why
 
-Stan ekosystemu Sagittarix ma być widoczny na pulpicie Windows bez otwierania aplikacji: postępy i zadania, szybka reakcja (także po stronie Doma), aktualna fraza z możliwością przelosowania i po prostu klimat pulpitu. Widgety mają wyglądać jak Sagittarix, wyróżniać się na pulpicie i — czego brakuje w Rainmeterze — przyciągać się do siatki ikon pulpitu, a nie przesuwać dowolnie.
+The state of the Sagittarix ecosystem should be visible on the Windows desktop without opening an app: progress and tasks, a quick reaction (also on the Dom's side), the current phrase with the option to redraw it, and simply the mood of the desktop. The widgets should look like Sagittarix, stand out on the desktop and — what Rainmeter lacks — snap to the desktop's icon grid instead of moving freely.
 
-## Cele
+## Goals
 
-- 7 widgetów z makiet: Phrase 4×2, Progress 2×2, Tasks 3×3, Dom link 3×2, Slideshow 2×3, Panic 1×1, Timer 2×1 (rozmiary w polach siatki ikon).
-- Każdy w trybie pełnym i neutralnym; skrót klawiszowy „ukryj wszystko”.
-- Przeciąganie z przyciąganiem do siatki ikon; pozycje zapamiętane.
-- Styl z `sagittarix_core`: akcent wybrany w aplikacji (`sagittarixAccent`), Dom = `domAccent`, Panic = `#FF6B81`, szkło `FrostedPanel`, `NeonTitle`, `NeonPulse`, cząsteczki jak w `SagittarixBackdrop`.
-- Reroll frazy działa zarówno przy otwartej, jak i zamkniętej aplikacji, bez gubienia danych.
+- 7 widgets from the mockups: Phrase 4×2, Progress 2×2, Tasks 3×3, Dom link 3×2, Slideshow 2×3, Panic 1×1, Timer 2×1 (sizes in icon grid cells).
+- Each in full and neutral mode; a “hide everything” keyboard shortcut.
+- Dragging with snapping to the icon grid; positions remembered.
+- Style from `sagittarix_core`: the accent chosen in the app (`sagittarixAccent`), Dom = `domAccent`, Panic = `#FF6B81`, `FrostedPanel` glass, `NeonTitle`, `NeonPulse`, particles as in `SagittarixBackdrop`.
+- Phrase reroll works both with the app open and closed, without losing data.
 
-## Poza zakresem
+## Out of scope
 
-- Maskotka 3D — osobna aplikacja w innej technologii, później.
-- Android (widgety ekranu głównego) — później; ten projekt to Windows.
-- Edytor wyglądu widgetów, własne skórki, widgety firm trzecich.
-- Velvet (makieta, brak danych).
+- A 3D mascot — a separate app in a different technology, later.
+- Android (home screen widgets) — later; this project is Windows.
+- A widget look editor, custom skins, third-party widgets.
+- Velvet (a mockup, no data).
 
-## Czego nie wolno zepsuć (anty-cele)
+## What must not break (anti-goals)
 
-- Widget nigdy nie nadpisuje danych aplikacji: puppy/kitty trzymają cały stan w pamięci i zapisują go w całości, więc bezpośredni zapis widgetu przy otwartej aplikacji zostałby nadpisany albo by ją nadpisał.
-- Panic/safeword działa tą samą ścieżką co w aplikacji i zawsze wygrywa — w trybie neutralnym też jest widoczny.
-- Brak dosadnych treści w trybie neutralnym (fraza ukryta, zadania jako liczby, slajd zakryty, ikona „Notes”).
-- Nie zjada baterii ani procesora: animacje stają, gdy nie mają sensu.
+- A widget never overwrites an app's data: puppy/kitty keep their whole state in memory and save it as a whole, so a direct write by a widget while the app is open would be overwritten or would overwrite the app's.
+- Panic/safeword takes the same path as in the app and always wins — it is visible in neutral mode too.
+- No explicit content in neutral mode (phrase hidden, tasks as numbers, slide covered, the “Notes” icon).
+- It does not eat battery or CPU: animations stop when they make no sense.
 
-## Ograniczenia
+## Constraints
 
-- Jedna baza `%APPDATA%\Sagittarix\sagittarix.db` (SQLite WAL); dane aplikacji to dokumenty klucz/wartość komponentów (`puppy`, `kitty`, `dom`, `browser`) przez `openSagittarixComponent`.
-- Zasada repo: każda aplikacja pisze tylko do swoich danych; tabele `sagittarix_*` zmienia tylko rdzeń.
-- Flutter + `sagittarix_core` (ścieżką `../sagittarix_core`), `window_manager` już w rdzeniu.
+- One database `%APPDATA%\Sagittarix\sagittarix.db` (SQLite WAL); app data is key/value documents of components (`puppy`, `kitty`, `dom`, `browser`) through `openSagittarixComponent`.
+- The repo's rule: every app writes only to its own data; only the core changes the `sagittarix_*` tables.
+- Flutter + `sagittarix_core` (by the path `../sagittarix_core`), `window_manager` is already in the core.
 
-## Podejścia
+## Approaches
 
-| Podejście | Za | Przeciw |
+| Approach | For | Against |
 |---|---|---|
-| **A. Jedno okno Flutter na cały pulpit, przycięte do kształtu widgetów** (wybrane) | Jeden silnik Flutter (~80–120 MB łącznie), jedna pętla animacji, siatka i przyciąganie liczone w jednym miejscu, przeciąganie między polami bez przenoszenia okien | Trzeba ręcznie przycinać okno do prostokątów widgetów (`SetWindowRgn`), żeby kliknięcia obok trafiały w pulpit |
-| B. Osobne okno na każdy widget (`desktop_multi_window`) | Naturalne przeciąganie okien | Każde okno to osobny silnik Flutter: 7 widgetów ≈ 7× pamięć; synchronizacja stanu między silnikami |
-| C. Rainmeter / natywne WinUI | Najlżejsze | Drugi raz cały motyw i logika bazy poza rdzeniem; autor wybrał Fluttera na `sagittarix_core` |
+| **A. One Flutter window over the whole desktop, clipped to the shape of the widgets** (chosen) | One Flutter engine (~80–120 MB in total), one animation loop, grid and snapping calculated in one place, dragging between cells without moving windows | The window has to be clipped by hand to the widgets' rectangles (`SetWindowRgn`) so that clicks next to them reach the desktop |
+| B. A separate window for each widget (`desktop_multi_window`) | Natural window dragging | Every window is a separate Flutter engine: 7 widgets ≈ 7× the memory; state sync between engines |
+| C. Rainmeter / native WinUI | The lightest | The whole theme and database logic a second time outside the core; the author chose Flutter on `sagittarix_core` |
 
-Autor zostawił wybór technologii mnie; biorę **A** — najwydajniejsze w Flutterze i najprostsze dla przyciągania do siatki.
+The author left the choice of technology to me; I take **A** — the most efficient in Flutter and the simplest for grid snapping.
 
-## Projekt
+## Design
 
-### Aplikacja
+### App
 
-Nowy folder `SagittWidgets/` (Flutter, Windows), zależny od `../sagittarix_core`, jak pozostałe aplikacje. Dochodzi zależność `win32` (FFI do kilku funkcji WinAPI — bez pisania C++).
+A new folder `SagittWidgets/` (Flutter, Windows), dependent on `../sagittarix_core` like the other apps. A new dependency is `win32` (FFI to a few WinAPI functions — no C++ to write).
 
-### Okno
+### Window
 
-- Jedno okno bez ramki, przezroczyste, na cały obszar roboczy monitora głównego, bez ikony na pasku zadań.
-- Trzymane na samym spodzie (nad tapetą, pod innymi oknami) i odporne na Win+D — przypięte do warstwy pulpitu tak jak Rainmeter („On Desktop”).
-- Region okna = suma prostokątów widgetów (`SetWindowRgn`), aktualizowany po każdej zmianie układu; poza widgetami kliknięcia trafiają w pulpit i ikony.
-- Na czas przeciągania region obejmuje cały ekran, żeby rysować siatkę.
+- One frameless, transparent window over the whole work area of the primary monitor, with no taskbar icon.
+- Kept at the very bottom (above the wallpaper, under other windows) and resistant to Win+D — attached to the desktop layer the way Rainmeter does it (“On Desktop”).
+- The window region = the union of the widgets' rectangles (`SetWindowRgn`), updated after every layout change; outside the widgets, clicks reach the desktop and icons.
+- During a drag the region covers the whole screen, to draw the grid.
 
-### Siatka
+### Grid
 
-- Rozmiar pola czytany z systemu: odstępy ikon pulpitu (`SystemParametersInfo` / `IconSpacing`, `IconVerticalSpacing`) × skalowanie DPI; przy 100% to zwykle ~76 px.
-- Widget zajmuje `n × pole` minus 4 px marginesu z każdej strony.
-- Przeciąganie: siatka pojawia się wokół kursora, docelowe pole świeci, po puszczeniu widget wskakuje (spring 200 ms). Pole zajęte → wskakuje w najbliższe wolne.
-- Zapis pozycji w polach (kolumna, wiersz), nie w pikselach — po zmianie DPI układ zostaje.
+- The cell size is read from the system: the spacing of desktop icons (`SystemParametersInfo` / `IconSpacing`, `IconVerticalSpacing`) × DPI scaling; at 100% this is usually ~76 px.
+- A widget takes `n × cell` minus a 4 px margin on each side.
+- Dragging: the grid appears around the cursor, the target cell glows, on release the widget jumps in (spring 200 ms). Cell taken → it jumps to the nearest free one.
+- Positions are saved in cells (column, row), not in pixels — the layout survives a DPI change.
 
-### Dane
+### Data
 
-- Odczyt: widgety otwierają komponenty `puppy`/`kitty`/`dom`/`browser` tylko do odczytu i odświeżają się, gdy baza się zmieni (tani sprawdzian `PRAGMA data_version` co ~2 s).
-- Którą aplikację pokazać: widget sam wykrywa, które komponenty mają dane; przy puppy i kitty naraz — wybór w menu widgetu.
-- Własne ustawienia (układ, tryb, wybrane źródła) w nowym komponencie `widgets`.
+- Reading: the widgets open the components `puppy`/`kitty`/`dom`/`browser` read-only and refresh when the database changes (a cheap `PRAGMA data_version` check every ~2 s).
+- Which app to show: a widget detects by itself which components have data; with both puppy and kitty, a choice in the widget's menu.
+- Own settings (layout, mode, chosen sources) in a new component `widgets`.
 
-### Akcje (zapis)
+### Actions (writing)
 
-> Doprecyzowane przy planowaniu (szczegóły w planie, sekcja „Doprecyzowania projektu”):
-> - widget nigdy nie zapisuje `current_phrase_id` sam. Losuje frazę i wysyła prośbę z wybranym id, a aplikacja stosuje ją od razu albo przy starcie.
-> - „Otwórz aplikację” przy działającej aplikacji = prośba `focus`, bo aplikacje nie mają blokady drugiej instancji.
-> - przyciski Doma na razie tylko otwierają Sagitt.Dom.
-> - stare prośby `panic` (> 10 s) są pomijane.
+> Refined during planning (details in the plan, section “Design refinements”):
+> - a widget never writes `current_phrase_id` itself. It draws a phrase and sends a request with the chosen id, and the app applies it right away or at startup.
+> - “Open the app” with the app running = a `focus` request, because the apps have no second-instance lock.
+> - the Dom's buttons only open Sagitt.Dom for now.
+> - old `panic` requests (> 10 s) are skipped.
 >
-> Opis poniżej jest pierwotny.
+> The description below is the original one.
 
-- **Reroll frazy:** widget zapisuje prośbę w swoim komponencie `widgets` (`request: reroll_phrase, app: puppy, id, czas`).
-  - Aplikacja otwarta → ona wykonuje prośbę zwykłą ścieżką (`_pickPhrase` z pominięciem bieżącej) i zapisuje stan jak zawsze.
-  - Aplikacja zamknięta → widget losuje sam tą samą funkcją przeniesioną do rdzenia i zapisuje `current_phrase_id`.
-  - „Otwarta” = aplikacja odświeża w bazie znacznik obecności co kilka sekund.
-  - Wymaga małych zmian w puppy i kitty: znacznik obecności, obsługa prośby, wspólna funkcja losowania w rdzeniu.
-- **Zadania, slajdy, „Open puppy”:** otwierają aplikację na właściwym miejscu (argument uruchomienia); widget nie zapisuje.
-- **Dom (check-in, rozkaz, trans):** przez ten sam outbox poleceń co Sagitt.Dom (`dom_commands` w rdzeniu).
-- **Panic:** ta sama ścieżka co przycisk panic w aplikacji suba; nie przechodzi przez kolejkę próśb.
+- **Phrase reroll:** the widget saves a request in its own component `widgets` (`request: reroll_phrase, app: puppy, id, time`).
+  - App open → it carries out the request by the usual path (`_pickPhrase` without the current one) and saves the state as always.
+  - App closed → the widget draws by itself with the same function, moved to the core, and saves `current_phrase_id`.
+  - “Open” = the app refreshes a presence marker in the database every few seconds.
+  - It needs small changes in puppy and kitty: the presence marker, request handling, a shared draw function in the core.
+- **Tasks, slides, “Open puppy”:** open the app in the right place (a launch argument); the widget does not write.
+- **Dom (check-in, order, trance):** through the same command outbox as Sagitt.Dom (`dom_commands` in the core).
+- **Panic:** the same path as the panic button in the sub's app; it does not go through the request queue.
 
-### Wygląd i ruch
+### Look and motion
 
-Jak w Figmie: szkło `FrostedPanel` + biała ramka 10% + poświata akcentu w trybie pełnym; `NeonTitle` dla liczb i frazy; główny przycisk wypełniony akcentem z `NeonPulse`. Ruch zgodnie z panelem „Motion spec”: cząsteczki, hover, crossfade frazy z rozbłyskiem, pasek XP, pierścień timera, crossfade slajdów, przyciąganie.
+As in Figma: `FrostedPanel` glass + a white 10% border + an accent glow in full mode; `NeonTitle` for numbers and the phrase; the main button filled with the accent and with `NeonPulse`. Motion follows the “Motion spec” panel: particles, hover, phrase crossfade with a flash, XP bar, timer ring, slide crossfade, snapping.
 
-Animacje stoją, gdy: `sagittarixMotion` wyłączone, system ma ograniczone animacje, na pierwszym planie jest aplikacja pełnoekranowa lub gra, laptop na baterii, tryb neutralny (bez cząsteczek i poświaty). Cząsteczki odświeżane w niższym tempie (~30 kl./s).
+Animations stand still when: `sagittarixMotion` is off, the system has reduced animations, a full-screen app or a game is in the foreground, the laptop is on battery, neutral mode is on (no particles and no glow). Particles are refreshed at a lower rate (~30 fps).
 
-### Tryb neutralny i ukrywanie
+### Neutral mode and hiding
 
-- Przełącznik w menu zasobnika i skrót globalny „ukryj wszystko” (domyślnie Ctrl+Alt+H, do zmiany).
-- Neutralny: treści jak w makietach; Panic bez zmian.
+- A switch in the tray menu and a global “hide everything” shortcut (Ctrl+Alt+H by default, changeable).
+- Neutral: content as in the mockups; Panic unchanged.
 
-### Uruchamianie
+### Startup
 
-Ikona w zasobniku (tryb, ukryj, układ, zamknij); opcja autostartu z Windows.
+A tray icon (mode, hide, layout, close); an option to start with Windows.
 
-## Zostawione budowniczemu
+## Left to the builder
 
-- Dokładna technika przypięcia do warstwy pulpitu (WorkerW/Progman) i odporność na Win+D, restart Explorera, wiele monitorów (na start: monitor główny).
-- Kolejność ładowania i obsługa braku bazy (pusty stan widgetu z linkiem do aplikacji).
-- Testy: logika siatki i przyciągania, kolejka próśb i losowanie frazy — testy jednostkowe; okno — ręcznie.
+- The exact technique of attaching to the desktop layer (WorkerW/Progman) and resistance to Win+D, an Explorer restart, multiple monitors (at first: the primary monitor).
+- The loading order and handling a missing database (an empty widget state with a link to the app).
+- Tests: grid and snapping logic, the request queue and the phrase draw — unit tests; the window — by hand.

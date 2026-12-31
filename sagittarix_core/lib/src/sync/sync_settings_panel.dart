@@ -413,12 +413,14 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
                         ),
                     ],
                   ),
+                  const SizedBox(height: 12),
                   TextField(
                     controller: address,
                     decoration: const InputDecoration(
                       labelText: 'Computer address (e.g. 192.168.1.20)',
                     ),
                   ),
+                  const SizedBox(height: 12),
                   TextField(
                     controller: code,
                     textCapitalization: TextCapitalization.characters,

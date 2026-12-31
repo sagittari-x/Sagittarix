@@ -217,10 +217,12 @@ class PillTabs<T> extends StatelessWidget {
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
       color: SagittarixColors.glass,
-      borderRadius: BorderRadius.circular(999),
+      // Still a pill in one row, a neat box once the tabs need two.
+      borderRadius: BorderRadius.circular(24),
       border: Border.all(color: SagittarixColors.glassBorder),
     ),
     child: Wrap(
+      alignment: WrapAlignment.center,
       spacing: 4,
       runSpacing: 4,
       children: [

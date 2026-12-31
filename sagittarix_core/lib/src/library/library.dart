@@ -336,7 +336,8 @@ List<MediaItem> libraryVideosForDom(LibrarySettings settings, {int max = 80}) {
   }
   final favorites = settings.libraryFavorites.toSet();
   videos.sort(
-    (a, b) => (favorites.contains(b.path) ? 1 : 0) -
+    (a, b) =>
+        (favorites.contains(b.path) ? 1 : 0) -
         (favorites.contains(a.path) ? 1 : 0),
   );
   return videos.take(max).toList();
@@ -748,43 +749,53 @@ class _LibraryViewState extends State<LibraryView> {
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(
-                    'Sources',
-                    style: Theme.of(context).textTheme.titleLarge,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Sources',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(width: 24),
+                      if (_scanning)
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else if (data.libraryFolders.isNotEmpty)
+                        TextButton(
+                          onPressed: () async {
+                            if (data.libraryFolders.any(
+                              (entry) => _sourceFor(entry) is _FolderSource,
+                            )) {
+                              await _mediaAllowed();
+                            }
+                            await _scan(rescan: true);
+                          },
+                          child: const Text('Rescan'),
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: 24),
-                  if (_scanning)
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  else if (data.libraryFolders.isNotEmpty)
-                    TextButton(
-                      onPressed: () async {
-                        if (data.libraryFolders.any(
-                          (entry) => _sourceFor(entry) is _FolderSource,
-                        )) {
-                          await _mediaAllowed();
-                        }
-                        await _scan(rescan: true);
-                      },
-                      child: const Text('Rescan'),
-                    ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    onPressed: _addShared,
-                    icon: const Icon(Icons.hub_rounded, size: 18),
-                    label: const Text('Add from apps'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _addServer,
-                    icon: const Icon(Icons.dns_rounded, size: 18),
-                    label: const Text('Add server'),
-                  ),
-                  FilledButton(
-                    onPressed: _addFolder,
-                    child: const Text('Add folder'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _addShared,
+                        icon: const Icon(Icons.hub_rounded, size: 18),
+                        label: const Text('Add from apps'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _addServer,
+                        icon: const Icon(Icons.dns_rounded, size: 18),
+                        label: const Text('Add server'),
+                      ),
+                      FilledButton(
+                        onPressed: _addFolder,
+                        child: const Text('Add folder'),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -1139,6 +1150,7 @@ class _AddServerDialogState extends State<_AddServerDialog> {
               'http:// the password travels unprotected.',
               style: TextStyle(color: SagittarixColors.muted),
             ),
+            const SizedBox(height: 16),
             TextField(
               controller: _address,
               autofocus: true,
@@ -1149,6 +1161,7 @@ class _AddServerDialogState extends State<_AddServerDialog> {
                 hintText: 'http://192.168.1.20:5005/videos',
               ),
             ),
+            const SizedBox(height: 12),
             TextField(
               controller: _user,
               autocorrect: false,
@@ -1156,6 +1169,7 @@ class _AddServerDialogState extends State<_AddServerDialog> {
                 labelText: 'User name (empty = no login)',
               ),
             ),
+            const SizedBox(height: 12),
             TextField(
               controller: _password,
               obscureText: true,

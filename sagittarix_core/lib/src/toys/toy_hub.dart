@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 import 'lovense_hub.dart' show LovenseToyPrefs;
 
@@ -90,4 +91,23 @@ abstract class ToyHub extends ChangeNotifier {
   void vibrate(double value);
   void stopAll();
   Future<void> disconnect();
+
+  /// Screens stop their toy while they close, when nothing may rebuild:
+  /// the news then waits for the end of the frame.
+  @override
+  void notifyListeners() {
+    if (_frameRunning) {
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => super.notifyListeners(),
+      );
+    } else {
+      super.notifyListeners();
+    }
+  }
+
+  // Without listeners there may be no binding to ask either.
+  bool get _frameRunning =>
+      hasListeners &&
+      SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.persistentCallbacks;
 }

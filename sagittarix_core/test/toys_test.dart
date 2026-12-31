@@ -1,8 +1,38 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sagittarix_core/toys.dart';
+
+ToySettings _noToys() => const ToySettings(
+  devicesEnabled: false,
+  deviceBackend: 'intiface',
+  deviceMaxPower: 50,
+  lovenseAddress: '',
+  lovenseAutoConnect: false,
+  toyPrefs: {},
+);
+
+class _StopsOnClose extends StatefulWidget {
+  const _StopsOnClose(this.hub);
+
+  final ToyHub hub;
+
+  @override
+  State<_StopsOnClose> createState() => _StopsOnCloseState();
+}
+
+class _StopsOnCloseState extends State<_StopsOnClose> {
+  @override
+  void dispose() {
+    widget.hub.stopAll();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
 
 /// A stand-in for Lovense Remote's Game Mode API.
 class _FakeLovense {
@@ -172,5 +202,33 @@ void main() {
     );
     expect(settings.prefsFor(intifaceMotorKey(device)).powerOfMotor(0), 40);
     expect(settings.prefsFor('unknown').powerOfMotor(0), 100);
+  });
+
+  testWidgets('a screen that stops its toy while it closes raises no error', (
+    tester,
+  ) async {
+    final hub = IntifaceHub(ToyHost(clientName: 'test', settings: _noToys));
+    var builds = 0;
+    Widget host(Widget child) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        children: [
+          AnimatedBuilder(
+            animation: hub,
+            builder: (_, _) {
+              builds++;
+              return const SizedBox();
+            },
+          ),
+          child,
+        ],
+      ),
+    );
+    await tester.pumpWidget(host(_StopsOnClose(hub)));
+    await tester.pumpWidget(host(const SizedBox()));
+    expect(tester.takeException(), isNull);
+    final before = builds;
+    await tester.pump();
+    expect(builds, before + 1);
   });
 }

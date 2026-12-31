@@ -50,6 +50,38 @@ List<BoxShadow> accentGlow(
   ),
 ];
 
+/// The calendar in the look of the other dialogs.
+DatePickerThemeData sagittarixDatePicker() => const DatePickerThemeData(
+  backgroundColor: SagittarixColors.dialog,
+  surfaceTintColor: Colors.transparent,
+  shape: RoundedRectangleBorder(
+    borderRadius: SagittarixShapes.radius,
+    side: SagittarixShapes.border,
+  ),
+);
+
+/// The clock in the look of the other dialogs.
+TimePickerThemeData sagittarixTimePicker(Color accent) {
+  final selected = WidgetStateColor.resolveWith(
+    (s) => s.contains(WidgetState.selected)
+        ? accent.withValues(alpha: .35)
+        : SagittarixColors.glass,
+  );
+  return TimePickerThemeData(
+    backgroundColor: SagittarixColors.dialog,
+    shape: const RoundedRectangleBorder(
+      borderRadius: SagittarixShapes.radius,
+      side: SagittarixShapes.border,
+    ),
+    dialBackgroundColor: SagittarixColors.glass,
+    hourMinuteColor: selected,
+    hourMinuteTextColor: SagittarixColors.ink,
+    dayPeriodColor: selected,
+    dayPeriodTextColor: SagittarixColors.ink,
+    dayPeriodBorderSide: SagittarixShapes.border,
+  );
+}
+
 ThemeData buildSagittarixTheme([
   Color accent = SagittarixColors.defaultAccent,
 ]) {
@@ -147,6 +179,8 @@ ThemeData buildSagittarixTheme([
         side: SagittarixShapes.border,
       ),
     ),
+    datePickerTheme: sagittarixDatePicker(),
+    timePickerTheme: sagittarixTimePicker(accent),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: SagittarixColors.dialog,
       showDragHandle: true,

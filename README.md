@@ -321,9 +321,9 @@ creates the Windows installers and APKs (for SagittWidgets only the installer), 
 `<app folder>Setup-<version>.exe` and `<app folder>-<version>.apk`, e.g. `SagittDomSetup-0.1.0.exe`.
 It requires Flutter, Inno Setup 6 and the Android SDK with accepted licenses.
 
-The finished files are in the releases (GitHub Releases) of this private repository, separately for each app.
+The finished files are kept in draft releases (GitHub Releases), separately for each app. Only the owner, signed in, can see and download them.
 GitHub Actions makes a new release (`.github/workflows/release.yml`): pushing a tag with the version from `pubspec.yaml`,
-e.g. `puppy-v0.3.0`, builds the app and uploads the files to a draft release. After checking it, the draft has to be published by hand.
+e.g. `puppy-v0.3.0`, builds the app and uploads the files to a draft release, which stays a draft.
 
 Android release builds of all apps must be signed with one key,
 otherwise the apps will not exchange collections.
@@ -345,8 +345,7 @@ otherwise the apps will not exchange collections.
 | [`SagittKitty/RESEARCH.md`](SagittKitty/RESEARCH.md) | The reasons behind the content choices in sagitt.kitty |
 
 **As of 2026-11-23:** about 80k lines of Dart in six packages, about 290 tests, no import
-cycles. The work from 19–20 November (Sagitt.Dom, privacy, CI, the new Browser) is on the branch
-`sagittarix-shared-heatmap` and waits to be merged into `main`. Details in [`PLAN.md`](PLAN.md).
+cycles. Details in [`PLAN.md`](PLAN.md).
 
 The code graph for analysis (graphify) is built locally into `graphify-out/` with
 `graphify update .` and does not go into the repository.

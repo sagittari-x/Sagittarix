@@ -1,6 +1,6 @@
 # Pushing an app's tag (e.g. puppy-v0.3.0, the version from its pubspec.yaml)
 # builds its Windows installer and APK, without tests, and puts them into a
-# draft release. Look at it on GitHub, then publish it.
+# draft release. It stays a draft: only the signed-in owner can download it.
 # More than three tags in one push start nothing: push them one by one.
 #
 # Secrets: ANDROID_KEYSTORE_BASE64 (the .jks) and ANDROID_KEY_PROPERTIES

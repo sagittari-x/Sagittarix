@@ -1,7 +1,7 @@
 name: sagitt_dom
 description: "Sagitt.Dom: the Dom's side of sagitt.puppy and sagitt.kitty (Sagittarix ecosystem)"
 publish_to: 'none'
-version: 0.1.1+2
+version: 0.1.2+3
 
 environment:
   sdk: ^3.13.5

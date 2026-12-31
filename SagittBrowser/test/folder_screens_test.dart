@@ -92,14 +92,14 @@ void main() {
     await frames(tester);
 
     expect(find.text('wallpapers'), findsOneWidget);
-    expect(find.text('1 posts · calm ones'), findsOneWidget);
+    expect(find.text('1 post · calm ones'), findsOneWidget);
     expect(find.text('ALL FAVORITES'), findsOneWidget);
 
     await tester.tap(find.text('wallpapers'));
     await frames(tester);
 
     expect(find.text('calm ones'), findsOneWidget);
-    expect(find.textContaining('1 posts · right-click'), findsOneWidget);
+    expect(find.textContaining('1 post · right-click'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // Deleting the folder closes its page and keeps the post.

@@ -43,6 +43,28 @@ void main() {
 
   tearDown(() => alerts.dispose());
 
+  test('a refused permission turns the setting off again', () async {
+    var asked = 0;
+    final refusing = FollowAlerts(
+      store,
+      sink: (t, b) async {},
+      ask: () async {
+        asked++;
+        return false;
+      },
+    );
+    addTearDown(refusing.dispose);
+    store.follow('cat', 'danbooru');
+    store.newPostAlerts = true;
+    refusing.start();
+    await pumpEventQueue();
+    expect(store.newPostAlerts, isFalse);
+    expect(store.alertsRefused, isTrue);
+    store.newPostAlerts = true;
+    await pumpEventQueue();
+    expect(asked, 2);
+  });
+
   test('nothing is checked while the setting is off', () async {
     alerts.start();
     await alerts.check();

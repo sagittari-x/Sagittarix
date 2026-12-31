@@ -29,13 +29,16 @@ class FollowAlerts {
   FollowAlerts(
     this._store, {
     AlertSink? sink,
+    Future<bool> Function()? ask,
     this.onOpen,
     DateTime Function()? clock,
   }) : _sink = sink ?? SystemAlerts.show,
+       _ask = ask ?? SystemAlerts.askPermission,
        _clock = clock ?? DateTime.now;
 
   final LibraryStore _store;
   final AlertSink _sink;
+  final Future<bool> Function() _ask;
   final DateTime Function() _clock;
 
   /// Tapping a notification (opens the Following tab).
@@ -86,8 +89,9 @@ class FollowAlerts {
     final on = _on;
     if (on && !_askedPermission) {
       _askedPermission = true;
-      unawaited(SystemAlerts.askPermission());
+      unawaited(_askPermission());
     }
+    if (!_store.newPostAlerts) _askedPermission = false;
     if (_android) {
       _schedule(on);
       return;
@@ -102,6 +106,15 @@ class FollowAlerts {
     _minutes = _store.alertMinutes;
     _timer?.cancel();
     _timer = Timer.periodic(Duration(minutes: _minutes!), (_) => check());
+  }
+
+  /// Without the permission nothing would ever arrive: the setting goes off
+  /// again instead of only looking on.
+  Future<void> _askPermission() async {
+    if (await _ask()) return;
+    _store
+      ..alertsRefused = true
+      ..newPostAlerts = false;
   }
 
   /// Registers or cancels the Android background task.
@@ -330,7 +343,7 @@ abstract final class SystemAlerts {
     try {
       await _plugin.initialize(
         settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: AndroidInitializationSettings('ic_stat_browser'),
           windows: WindowsInitializationSettings(
             appName: 'SagittBrowser',
             appUserModelId: 'Sagittarix.SagittBrowser',
@@ -358,18 +371,20 @@ abstract final class SystemAlerts {
     }
   }
 
-  /// Android 13+ asks before an app may notify.
-  static Future<void> askPermission() async {
-    if (defaultTargetPlatform != TargetPlatform.android) return;
-    if (!await _init()) return;
+  /// Android 13+ asks before an app may notify. False only when refused.
+  static Future<bool> askPermission() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
+    if (!await _init()) return true;
     try {
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.requestNotificationsPermission();
+      return await _plugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >()
+              ?.requestNotificationsPermission() ??
+          true;
     } catch (e) {
       debugPrint('SagittBrowser: notification permission unavailable: $e');
+      return true;
     }
   }
 

@@ -62,57 +62,66 @@ class _FollowingScreenState extends State<FollowingScreen> {
     final tag = TextEditingController();
     var source = store.activeSource;
     String? folderId;
+    String? error;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: const Text('Follow a tag'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: tag,
-                autofocus: true,
-                decoration: const InputDecoration(hintText: 'e.g. landscape'),
-                onSubmitted: (_) => Navigator.of(context).pop(true),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<BooruSource>(
-                initialValue: source,
-                decoration: const InputDecoration(labelText: 'Source'),
-                items: [
-                  for (final s in store.sources)
-                    DropdownMenuItem(value: s, child: Text(s.name)),
-                ],
-                onChanged: (s) => setLocal(() => source = s ?? source),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String?>(
-                initialValue: folderId,
-                decoration: const InputDecoration(labelText: 'Folder'),
-                items: [
-                  const DropdownMenuItem(
-                    value: null,
-                    child: Text('Following (no folder)'),
+        builder: (context, setLocal) {
+          void submit() => tag.text.trim().isEmpty
+              ? setLocal(() => error = 'Type a tag.')
+              : Navigator.of(context).pop(true);
+          return AlertDialog(
+            scrollable: true,
+            title: const Text('Follow a tag'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: tag,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: 'e.g. landscape',
+                    errorText: error,
                   ),
-                  for (final f in store.followFolders)
-                    DropdownMenuItem(value: f.id, child: Text(f.name)),
-                ],
-                onChanged: (id) => setLocal(() => folderId = id),
+                  onSubmitted: (_) => submit(),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<BooruSource>(
+                  isExpanded: true,
+                  initialValue: source,
+                  decoration: const InputDecoration(labelText: 'Source'),
+                  items: [
+                    for (final s in store.sources)
+                      DropdownMenuItem(value: s, child: Text(s.name)),
+                  ],
+                  onChanged: (s) => setLocal(() => source = s ?? source),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: folderId,
+                  decoration: const InputDecoration(labelText: 'Folder'),
+                  items: [
+                    const DropdownMenuItem(
+                      value: null,
+                      child: Text('Following (no folder)'),
+                    ),
+                    for (final f in store.followFolders)
+                      DropdownMenuItem(value: f.id, child: Text(f.name)),
+                  ],
+                  onChanged: (id) => setLocal(() => folderId = id),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancel'),
               ),
+              FilledButton(onPressed: submit, child: const Text('Follow')),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Follow'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
     final value = tag.text.trim().replaceAll(' ', '_');
@@ -141,36 +150,44 @@ class _FollowingScreenState extends State<FollowingScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
           children: [
-            Expanded(
-              child: Text(
-                '${followed.length} tags · ${folders.length} folders · '
-                'new posts since your last visit',
-                style: t.bodySmall,
-              ),
+            Text(
+              '${followed.length} ${followed.length == 1 ? 'tag' : 'tags'} · '
+              '${folders.length} ${folders.length == 1 ? 'folder' : 'folders'}'
+              ' · new posts since your last visit',
+              style: t.bodySmall,
             ),
-            IconButton(
-              tooltip: 'Refresh',
-              onPressed: _refreshing ? null : _refresh,
-              icon: _refreshing
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.refresh),
-            ),
-            const SizedBox(width: 4),
-            OutlinedButton.icon(
-              onPressed: _newFolder,
-              icon: const Icon(Icons.create_new_folder_outlined),
-              label: const Text('New folder'),
-            ),
-            const SizedBox(width: 8),
-            FilledButton.icon(
-              onPressed: _addDialog,
-              icon: const Icon(Icons.add),
-              label: const Text('Add'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: 'Refresh',
+                  onPressed: _refreshing ? null : _refresh,
+                  icon: _refreshing
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _newFolder,
+                  icon: const Icon(Icons.create_new_folder_outlined),
+                  label: const Text('New folder'),
+                ),
+                FilledButton.icon(
+                  onPressed: _addDialog,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add'),
+                ),
+              ],
             ),
           ],
         ),
@@ -277,7 +294,9 @@ class _FolderCard extends StatelessWidget {
               if (fresh > 0)
                 FolderBadge(label: '$fresh new', accent: true)
               else
-                FolderBadge(label: '${tags.length} tags'),
+                FolderBadge(
+                  label: '${tags.length} ${tags.length == 1 ? 'tag' : 'tags'}',
+                ),
             ],
           ),
           if (folder.description.isNotEmpty) ...[

@@ -78,4 +78,6 @@ bool isHardBlockedPost(Post post) => post.allTags.any(isHardBlockedTag);
 /// fine).
 bool searchesHardBlocked(String query) => query
     .split(RegExp(r'\s+'))
+    // "~tag" is an "or" search on Danbooru-type sites.
+    .map((tag) => tag.startsWith('~') ? tag.substring(1) : tag)
     .any((tag) => !tag.startsWith('-') && isHardBlockedTag(tag));

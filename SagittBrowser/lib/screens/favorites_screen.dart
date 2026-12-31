@@ -64,12 +64,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                       ),
                       if (store.duplicateFavorites.isNotEmpty)
                         TextButton.icon(
-                          onPressed: () => Navigator.of(
-                            context,
-                          ).push(DuplicatesScreen.route()),
+                          onPressed: () =>
+                              Navigator.of(context)
+                                  .push(DuplicatesScreen.route()),
                           icon: const Icon(Icons.copy_all_outlined, size: 18),
                           label: Text(
-                            '${store.duplicateFavorites.length} duplicates',
+                            '${store.duplicateFavorites.length} '
+                            '${store.duplicateFavorites.length == 1 ? 'duplicate' : 'duplicates'}',
                           ),
                         ),
                       const SelectPostsButton(),
@@ -313,8 +314,9 @@ class _FavoriteFolderCardState extends State<_FavoriteFolderCard> {
                         ),
                         Text(
                           folder.description.isEmpty
-                              ? '$count posts'
-                              : '$count posts · ${folder.description}',
+                              ? '$count ${count == 1 ? 'post' : 'posts'}'
+                              : '$count ${count == 1 ? 'post' : 'posts'} · '
+                                    '${folder.description}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

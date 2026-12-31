@@ -194,11 +194,13 @@ class SettingsScreen extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Notify me about new posts'),
                 subtitle: Text(
-                  store.followed.isEmpty
+                  store.alertsRefused
+                      ? 'Android does not let this app notify you. Allow it in '
+                            'the system settings, then turn this on again.'
+                      : store.followed.isEmpty
                       ? 'Follow a tag first.'
                       : 'A notification appears only when one of your '
-                            '${store.followed.length} followed tags gets new '
-                            'posts. Nothing stays in the notification bar.',
+                            'followed tags gets new posts. Nothing stays in the notification bar.',
                 ),
                 value: store.newPostAlerts,
                 onChanged: (v) => store.newPostAlerts = v,
@@ -357,10 +359,18 @@ class SettingsScreen extends StatelessWidget {
       if (file == null) return;
       final added = store.importLibrary(await file.readAsString());
       messenger.showSnackBar(
-        SnackBar(content: Text('Imported: $added new favorites and tags.')),
+        SnackBar(content: Text('Imported, new favorites and tags: $added.')),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Import failed: $e')));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            e is FormatException
+                ? 'That file is not a library export.'
+                : 'Import failed: $e',
+          ),
+        ),
+      );
     }
   }
 
@@ -402,65 +412,83 @@ class SettingsScreen extends StatelessWidget {
     final base = TextEditingController(text: 'https://');
     final api = TextEditingController();
     var engine = BooruEngine.gelbooru;
+    String? nameError, baseError;
+    String clean(String s) => s.trim().replaceFirst(RegExp(r'/+$'), '');
+    bool validBase() => Uri.tryParse(clean(base.text))?.host.isNotEmpty == true;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: const Text('New source'),
-          content: SizedBox(
-            width: 420,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: name,
-                  decoration: const InputDecoration(labelText: 'Name'),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<BooruEngine>(
-                  initialValue: engine,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'API type'),
-                  items: [
-                    for (final e in BooruEngine.values)
-                      DropdownMenuItem(value: e, child: Text(e.label)),
-                  ],
-                  onChanged: (e) => setLocal(() => engine = e ?? engine),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: base,
-                  decoration: const InputDecoration(labelText: 'Site address'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: api,
-                  decoration: const InputDecoration(
-                    labelText: 'API address (optional, if different)',
+        builder: (context, setLocal) {
+          void submit() {
+            setLocal(() {
+              nameError = name.text.trim().isEmpty ? 'Give it a name.' : null;
+              baseError = validBase()
+                  ? null
+                  : 'Type the whole address of the site.';
+            });
+            if (nameError == null && baseError == null) {
+              Navigator.of(context).pop(true);
+            }
+          }
+
+          return AlertDialog(
+            scrollable: true,
+            title: const Text('New source'),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: name,
+                    decoration: InputDecoration(
+                      labelText: 'Name',
+                      errorText: nameError,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<BooruEngine>(
+                    initialValue: engine,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'API type'),
+                    items: [
+                      for (final e in BooruEngine.values)
+                        DropdownMenuItem(value: e, child: Text(e.label)),
+                    ],
+                    onChanged: (e) => setLocal(() => engine = e ?? engine),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: base,
+                    decoration: InputDecoration(
+                      labelText: 'Site address',
+                      errorText: baseError,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: api,
+                    decoration: const InputDecoration(
+                      labelText: 'API address (optional, if different)',
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Add'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(onPressed: submit, child: const Text('Add')),
+            ],
+          );
+        },
       ),
     );
-    String clean(String s) => s.trim().replaceFirst(RegExp(r'/+$'), '');
     final baseUrl = clean(base.text);
     final apiUrl = clean(api.text).isEmpty ? null : clean(api.text);
-    if (ok == true &&
-        name.text.trim().isNotEmpty &&
-        Uri.tryParse(baseUrl)?.host.isNotEmpty == true) {
+    if (ok == true) {
       final existing = store.sourceAtAddress(baseUrl, apiUrl);
       if (existing != null) {
         messenger.showSnackBar(
@@ -513,7 +541,9 @@ class _OfflineSettingsState extends State<_OfflineSettings> {
     final downloading = widget.offline.status.value.downloading;
     // Measure again once a pass ends.
     if (_wasDownloading && !downloading && mounted) {
-      setState(() => _bytes = widget.offline.bytesUsed());
+      setState(() {
+        _bytes = widget.offline.bytesUsed();
+      });
     }
     _wasDownloading = downloading;
   }
@@ -549,7 +579,11 @@ class _OfflineSettingsState extends State<_OfflineSettings> {
     );
     if (ok != true) return;
     await widget.offline.clear();
-    if (mounted) setState(() => _bytes = widget.offline.bytesUsed());
+    if (mounted) {
+      setState(() {
+        _bytes = widget.offline.bytesUsed();
+      });
+    }
   }
 
   @override
@@ -699,11 +733,34 @@ class _SourceTile extends StatelessWidget {
             IconButton(
               tooltip: 'Remove source',
               icon: const Icon(Icons.delete_outline),
-              onPressed: () => store.removeCustomSource(source.id),
+              onPressed: () => _remove(context, store),
             ),
         ],
       ),
     );
+  }
+
+  Future<void> _remove(BuildContext context, LibraryStore store) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Remove ${source.name}?'),
+        content: const Text(
+          'Favorites and tags from it stay, but nothing new loads.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep it'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (sure == true) store.removeCustomSource(source.id);
   }
 
   Future<void> _editCredentials(BuildContext context) async {

@@ -20,6 +20,12 @@ void main() {
     }
   });
 
+  test('an "or" search is refused too', () {
+    expect(searchesHardBlocked('cat ~shota'), isTrue);
+    expect(searchesHardBlocked('cat ~child'), isTrue);
+    expect(searchesHardBlocked('~cat ~dog -child'), isFalse);
+  });
+
   test('adult tags stay', () {
     for (final tag in [
       'milf',

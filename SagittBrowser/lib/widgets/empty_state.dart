@@ -51,46 +51,49 @@ class EmptyState extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 520),
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Reveal(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: accent.withValues(alpha: .18),
-                        blurRadius: 80,
-                        spreadRadius: 10,
-                      ),
-                    ],
+          // Scrolls only where the text needs more room than there is.
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Reveal(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: accent.withValues(alpha: .18),
+                          blurRadius: 80,
+                          spreadRadius: 10,
+                        ),
+                      ],
+                    ),
+                    child: art,
                   ),
-                  child: art,
                 ),
-              ),
-              const SizedBox(height: 12),
-              Reveal(
-                order: 1,
-                child: NeonTitle(
-                  title,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                const SizedBox(height: 12),
+                Reveal(
+                  order: 1,
+                  child: NeonTitle(
+                    title,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Reveal(
-                order: 2,
-                child: Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
+                const SizedBox(height: 8),
+                Reveal(
+                  order: 2,
+                  child: Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
-              ),
-              if (action != null) ...[
-                const SizedBox(height: 18),
-                Reveal(order: 3, child: action!),
+                if (action != null) ...[
+                  const SizedBox(height: 18),
+                  Reveal(order: 3, child: action!),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

@@ -183,12 +183,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
     try {
       final result = await _store
           .clientFor(_source!)
-          .searchPage(
-            _sentQuery,
-            page: page,
-            limit: _pageSize,
-            cancel: cancel,
-          );
+          .searchPage(_sentQuery, page: page, limit: _pageSize, cancel: cancel);
       if (!mounted || gen != _requestGen) return;
       setState(() {
         _posts = result.posts;
@@ -307,7 +302,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
           ),
         ),
         if (!_searched)
-          SliverFillRemaining(hasScrollBody: false, child: _welcome(store))
+          SliverToBoxAdapter(child: _welcome(store))
         else ...[
           if (_error != null)
             SliverToBoxAdapter(child: _errorCard())
@@ -402,24 +397,48 @@ class _BrowseScreenState extends State<BrowseScreen> {
         blur: true,
         glow: focused,
         padding: const EdgeInsets.all(8),
-        child: Row(
-          children: [
-            _sourcePicker(store, accent),
-            const SizedBox(width: 10),
-            Expanded(child: _searchField()),
-            const SizedBox(width: 10),
-            NeonPulse(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final search = NeonPulse(
               enabled: !_searched,
               child: SizedBox(
                 height: 46,
                 child: FilledButton.icon(
                   onPressed: _search,
                   icon: const Icon(Icons.search, size: 18),
-                  label: const Text('Search'),
+                  label: const Text('Search', maxLines: 1),
                 ),
               ),
-            ),
-          ],
+            );
+            // On a phone the field gets a row of its own.
+            if (constraints.maxWidth < 560) {
+              return Column(
+                children: [
+                  _searchField(),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(child: _sourcePicker(store, accent)),
+                      const SizedBox(width: 8),
+                      search,
+                    ],
+                  ),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: _sourcePicker(store, accent),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: _searchField()),
+                const SizedBox(width: 10),
+                search,
+              ],
+            );
+          },
         ),
       ),
     );
@@ -447,12 +466,17 @@ class _BrowseScreenState extends State<BrowseScreen> {
             border: Border.all(color: accent.withValues(alpha: .5)),
           ),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                _source!.name,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: accentLight(accent),
+              Flexible(
+                child: Text(
+                  _source!.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: accentLight(accent),
+                  ),
                 ),
               ),
               const SizedBox(width: 4),
@@ -601,6 +625,14 @@ class _BrowseScreenState extends State<BrowseScreen> {
               Navigator.of(context).push(PoolsScreen.route(_source!)),
         ),
       if (_searched) const SelectPostsButton(),
+      for (final p in store.presets)
+        InputChip(
+          avatar: const Icon(Icons.bookmark, size: 16),
+          label: Text(p.name),
+          tooltip: p.query.isEmpty ? 'Latest posts' : p.query,
+          onPressed: () => _runQuery(store.applyPreset(p)),
+          onDeleted: () => store.removePreset(p.name),
+        ),
     ],
   );
 
@@ -622,9 +654,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
             label: const Text('Latest'),
           ),
         ),
-        if (followed.isNotEmpty ||
-            store.history.isNotEmpty ||
-            store.presets.isNotEmpty)
+        if (followed.isNotEmpty || store.history.isNotEmpty)
           Reveal(
             order: 4,
             child: Padding(
@@ -634,14 +664,6 @@ class _BrowseScreenState extends State<BrowseScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final p in store.presets)
-                    InputChip(
-                      avatar: const Icon(Icons.bookmark, size: 16),
-                      label: Text(p.name),
-                      tooltip: p.query.isEmpty ? 'Latest posts' : p.query,
-                      onPressed: () => _runQuery(store.applyPreset(p)),
-                      onDeleted: () => store.removePreset(p.name),
-                    ),
                   for (final f in followed)
                     ActionChip(
                       avatar: const Icon(
@@ -670,6 +692,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
     final save = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Save this search'),
         content: TextField(
           controller: name,
@@ -690,7 +713,6 @@ class _BrowseScreenState extends State<BrowseScreen> {
       ),
     );
     final text = name.text;
-    name.dispose();
     if (save != true || !mounted) return;
     final ok = _store.savePreset(text, query);
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
@@ -730,8 +752,8 @@ class _BrowseScreenState extends State<BrowseScreen> {
     imageHeight: 180,
     title: hidden > 0 ? 'Everything here is hidden' : 'No results',
     message: hidden > 0
-        ? 'All $hidden posts on this page are hidden by your rating '
-              'filters or blacklist.'
+        ? 'Every post on this page is hidden by your rating filters, '
+              'blacklist${_store.seen.hideSeen ? ' or "Hide seen"' : ''}.'
         : 'Nothing matches these tags. Check the spelling and the rating '
               'filters.',
   );
@@ -780,8 +802,10 @@ class PostPager extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
+    final screen = MediaQuery.sizeOf(context).width;
+    final compact = screen < 720;
     final details = [
-      if (total != null) '${_compact(total!)} posts',
+      if (total != null) '${_compact(total!)} ${total == 1 ? 'post' : 'posts'}',
       if (hidden > 0) '$hidden hidden',
     ].join(' · ');
 
@@ -792,117 +816,139 @@ class PostPager extends StatelessWidget {
       color: SagittarixColors.glassBorder,
     );
 
-    return Container(
-      width: 780,
-      height: 60,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .5),
-            blurRadius: 30,
-            offset: const Offset(0, 12),
-          ),
-          BoxShadow(color: accent.withValues(alpha: .14), blurRadius: 40),
-        ],
-      ),
-      child: FrostedPanel(
-        radius: BorderRadius.circular(20),
-        tint: const Color(0xB3120F1C),
-        border: Border.all(color: accent.withValues(alpha: .28)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              // Fixed-width status block.
-              SizedBox(
-                width: 148,
-                child: Row(
-                  children: [
-                    SizedBox.square(
-                      dimension: 16,
-                      child: AnimatedOpacity(
-                        opacity: loading ? 1 : 0,
-                        duration: sxMs(160),
-                        child: const CircularProgressIndicator(strokeWidth: 2),
+    final status = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: compact
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
+      children: [
+        Text(
+          lastPage != null
+              ? 'Page $page / ${_compact(lastPage!)}'
+              : 'Page $page',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+        ),
+        Text(
+          compact && loading
+              ? 'Loading…'
+              : details.isEmpty
+              ? ' '
+              : details,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11, color: SagittarixColors.muted),
+        ),
+      ],
+    );
+
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Container(
+        width: compact ? math.min(screen - 32, 420) : 780,
+        height: 60,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: .5),
+              blurRadius: 30,
+              offset: const Offset(0, 12),
+            ),
+            BoxShadow(color: accent.withValues(alpha: .14), blurRadius: 40),
+          ],
+        ),
+        child: FrostedPanel(
+          radius: BorderRadius.circular(20),
+          tint: const Color(0xB3120F1C),
+          border: Border.all(color: accent.withValues(alpha: .28)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: compact
+                ? Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Previous page',
+                        icon: const Icon(Icons.chevron_left_rounded),
+                        onPressed: page > 1 ? () => onPage(page - 1) : null,
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            lastPage != null
-                                ? 'Page $page / ${_compact(lastPage!)}'
-                                : 'Page $page',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13,
+                      Expanded(child: status),
+                      _JumpField(lastPage: lastPage, onPage: onPage),
+                      IconButton(
+                        tooltip: 'Next page',
+                        icon: const Icon(Icons.chevron_right_rounded),
+                        onPressed: _canNext ? () => onPage(page + 1) : null,
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      // Fixed-width status block.
+                      SizedBox(
+                        width: 148,
+                        child: Row(
+                          children: [
+                            SizedBox.square(
+                              dimension: 16,
+                              child: AnimatedOpacity(
+                                opacity: loading ? 1 : 0,
+                                duration: sxMs(160),
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(child: status),
+                          ],
+                        ),
+                      ),
+                      divider(),
+                      _PagerButton(
+                        icon: Icons.first_page_rounded,
+                        tooltip: 'First page',
+                        onTap: page > 1 ? () => onPage(1) : null,
+                      ),
+                      _PagerButton(
+                        icon: Icons.chevron_left_rounded,
+                        tooltip: 'Previous page',
+                        onTap: page > 1 ? () => onPage(page - 1) : null,
+                      ),
+                      for (final n in _slots)
+                        switch (n) {
+                          _gap => const SizedBox(
+                            width: 44,
+                            child: Center(
+                              child: Text(
+                                '…',
+                                style: TextStyle(color: SagittarixColors.muted),
+                              ),
                             ),
                           ),
-                          Text(
-                            details.isEmpty ? ' ' : details,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: SagittarixColors.muted,
-                            ),
+                          _empty => const SizedBox(width: 44),
+                          _ => _PagerButton(
+                            label: '$n',
+                            selected: n == page,
+                            onTap: n == page ? null : () => onPage(n),
                           ),
-                        ],
+                        },
+                      _PagerButton(
+                        icon: Icons.chevron_right_rounded,
+                        tooltip: 'Next page',
+                        onTap: _canNext ? () => onPage(page + 1) : null,
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              divider(),
-              _PagerButton(
-                icon: Icons.first_page_rounded,
-                tooltip: 'First page',
-                onTap: page > 1 ? () => onPage(1) : null,
-              ),
-              _PagerButton(
-                icon: Icons.chevron_left_rounded,
-                tooltip: 'Previous page',
-                onTap: page > 1 ? () => onPage(page - 1) : null,
-              ),
-              for (final n in _slots)
-                switch (n) {
-                  _gap => const SizedBox(
-                    width: 44,
-                    child: Center(
-                      child: Text(
-                        '…',
-                        style: TextStyle(color: SagittarixColors.muted),
+                      _PagerButton(
+                        icon: Icons.last_page_rounded,
+                        tooltip: 'Last page',
+                        onTap: lastPage != null && page < lastPage!
+                            ? () => onPage(lastPage!)
+                            : null,
                       ),
-                    ),
+                      divider(),
+                      _JumpField(lastPage: lastPage, onPage: onPage),
+                    ],
                   ),
-                  _empty => const SizedBox(width: 44),
-                  _ => _PagerButton(
-                    label: '$n',
-                    selected: n == page,
-                    onTap: n == page ? null : () => onPage(n),
-                  ),
-                },
-              _PagerButton(
-                icon: Icons.chevron_right_rounded,
-                tooltip: 'Next page',
-                onTap: _canNext ? () => onPage(page + 1) : null,
-              ),
-              _PagerButton(
-                icon: Icons.last_page_rounded,
-                tooltip: 'Last page',
-                onTap: lastPage != null && page < lastPage!
-                    ? () => onPage(lastPage!)
-                    : null,
-              ),
-              divider(),
-              _JumpField(lastPage: lastPage, onPage: onPage),
-            ],
           ),
         ),
       ),

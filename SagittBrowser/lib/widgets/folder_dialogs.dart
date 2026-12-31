@@ -19,6 +19,7 @@ Future<FolderDetails?> showFolderEditor(
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
+      scrollable: true,
       title: Text(initial == null ? 'New folder' : 'Edit folder'),
       content: SizedBox(
         width: 380,

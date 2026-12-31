@@ -15,7 +15,11 @@ class DuplicatesScreen extends StatelessWidget {
   void _mergeAll(BuildContext context) {
     final removed = LibraryScope.read(context).mergeAllDuplicates();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$removed copies removed, one of each kept.')),
+      SnackBar(
+        content: Text(
+          '$removed ${removed == 1 ? 'copy' : 'copies'} removed, one of each kept.',
+        ),
+      ),
     );
   }
 
@@ -33,11 +37,18 @@ class DuplicatesScreen extends StatelessWidget {
           if (groups.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(right: 12),
-              child: FilledButton.icon(
-                onPressed: () => _mergeAll(context),
-                icon: const Icon(Icons.merge_type),
-                label: Text('Keep the best of each ($copies)'),
-              ),
+              // The whole label does not fit next to the title on a phone.
+              child: MediaQuery.sizeOf(context).width < 560
+                  ? IconButton(
+                      tooltip: 'Keep the best of each ($copies)',
+                      onPressed: () => _mergeAll(context),
+                      icon: const Icon(Icons.merge_type),
+                    )
+                  : FilledButton.icon(
+                      onPressed: () => _mergeAll(context),
+                      icon: const Icon(Icons.merge_type),
+                      label: Text('Keep the best of each ($copies)'),
+                    ),
             ),
         ],
       ),

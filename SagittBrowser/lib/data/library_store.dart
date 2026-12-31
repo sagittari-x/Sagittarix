@@ -1239,15 +1239,20 @@ class LibraryStore extends ChangeNotifier {
   List<FollowedTag> get followed =>
       _followed.values.toList()..sort((a, b) => a.tag.compareTo(b.tag));
 
+  /// Tags are lower case on every site.
+  static String _tagKey(String tag, String sourceId) =>
+      '$sourceId:${tag.toLowerCase()}';
+
   bool isFollowing(String tag, String sourceId) =>
-      _followed.containsKey('$sourceId:$tag');
+      _followed.containsKey(_tagKey(tag, sourceId));
 
   FollowedTag? followOf(String tag, String sourceId) =>
-      _followed['$sourceId:$tag'];
+      _followed[_tagKey(tag, sourceId)];
 
   bool toggleFollow(String tag, String sourceId) {
     if (isHardBlockedTag(tag)) return false;
-    final key = '$sourceId:$tag';
+    tag = tag.toLowerCase();
+    final key = _tagKey(tag, sourceId);
     final added = _followed.remove(key) == null;
     if (added) {
       _followed[key] = FollowedTag(
@@ -1266,7 +1271,8 @@ class LibraryStore extends ChangeNotifier {
   /// null keeps it directly in Following.
   void follow(String tag, String sourceId, {String? folderId}) {
     if (isHardBlockedTag(tag)) return;
-    final key = '$sourceId:$tag';
+    tag = tag.toLowerCase();
+    final key = _tagKey(tag, sourceId);
     final f =
         _followed[key] ??
         FollowedTag(tag: tag, sourceId: sourceId, addedAt: DateTime.now());
@@ -1436,9 +1442,10 @@ class LibraryStore extends ChangeNotifier {
 
   Set<String> get blacklist => Set.unmodifiable(_blacklist);
 
-  bool isBlacklisted(String tag) => _blacklist.contains(tag);
+  bool isBlacklisted(String tag) => _blacklist.contains(tag.toLowerCase());
 
   void toggleBlacklist(String tag) {
+    tag = tag.toLowerCase();
     if (!_blacklist.remove(tag)) _blacklist.add(tag);
     _changed();
   }
@@ -1463,6 +1470,14 @@ class LibraryStore extends ChangeNotifier {
   void _purgeHardBlocked() {
     _favorites.removeWhere((_, f) => isHardBlockedPost(f.post));
     _followed.removeWhere((_, f) => isHardBlockedTag(f.tag));
+    for (final folders in [_followFolders, _favoriteFolders]) {
+      folders.updateAll((_, f) {
+        final cover = f.coverPost;
+        return cover != null && isHardBlockedPost(cover)
+            ? f.copyWith(coverPost: () => null)
+            : f;
+      });
+    }
   }
 
   // ---------- library backup ----------
@@ -1619,8 +1634,12 @@ class LibraryStore extends ChangeNotifier {
   }
 
   /// Followed tags are checked in the background and new posts announced.
+  /// Android did not let the app notify, so [newPostAlerts] went off again.
+  bool alertsRefused = false;
+
   bool get newPostAlerts => _newPostAlerts;
   set newPostAlerts(bool v) {
+    if (v) alertsRefused = false;
     _newPostAlerts = v;
     _changed();
   }

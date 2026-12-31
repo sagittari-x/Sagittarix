@@ -96,7 +96,10 @@ class _PostViewerState extends State<PostViewer> {
   void dispose() {
     // Leaving the viewer is a good moment to write what was seen.
     _seen.flush();
-    _slides?.cancel();
+    if (_slides != null) {
+      _slides!.cancel();
+      keepScreenOn(false);
+    }
     _pages.dispose();
     _togglePlayback.dispose();
     super.dispose();
@@ -111,13 +114,27 @@ class _PostViewerState extends State<PostViewer> {
     if (_slides != null) _scheduleSlide();
   }
 
+  void _stopSlides() {
+    _slides?.cancel();
+    setState(() => _slides = null);
+    keepScreenOn(false);
+  }
+
+  /// The slideshow waits while [sheet] is open over the post.
+  Future<T?> _overSlides<T>(Future<T?> sheet) async {
+    _slides?.cancel();
+    final result = await sheet;
+    if (mounted && _slides != null) _scheduleSlide();
+    return result;
+  }
+
   void _toggleSlideshow() {
     if (_slides != null) {
-      _slides!.cancel();
-      setState(() => _slides = null);
+      _stopSlides();
       return;
     }
     setState(_scheduleSlide);
+    keepScreenOn(true);
   }
 
   /// Lengths of the videos played so far (by post key).
@@ -147,7 +164,7 @@ class _PostViewerState extends State<PostViewer> {
     if (_index < _posts.length - 1) {
       _go(1);
     } else if (_noMore) {
-      setState(() => _slides = null); // the end of the results
+      _stopSlides(); // the end of the results
     } else {
       // Waiting for the next page; try again shortly.
       _slides = Timer(const Duration(seconds: 1), _nextSlide);
@@ -244,6 +261,7 @@ class _PostViewerState extends State<PostViewer> {
     final post = _post;
     final fav = store.isFavorite(post);
     final accent = Theme.of(context).colorScheme.primary;
+    final wide = MediaQuery.sizeOf(context).width > 600;
 
     final topBar = FrostedPanel(
       radius: SagittarixShapes.radius,
@@ -266,6 +284,8 @@ class _PostViewerState extends State<PostViewer> {
                   children: [
                     Text(
                       '#${post.id}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
@@ -313,23 +333,26 @@ class _PostViewerState extends State<PostViewer> {
                 onPressed: () => toggleFavoritePost(context, post),
               ),
             ),
-            IconButton(
-              tooltip: _slides == null
-                  ? 'Slideshow, every $_slideSeconds s (S)'
-                  : 'Stop the slideshow (S)',
-              icon: Icon(
-                _slides == null
-                    ? Icons.slideshow_outlined
-                    : Icons.pause_circle_outline,
-                color: _slides == null ? null : accentLight(accent),
+            // On a phone these two are in the menu, so the title has room.
+            if (wide || _slides != null)
+              IconButton(
+                tooltip: _slides == null
+                    ? 'Slideshow, every $_slideSeconds s (S)'
+                    : 'Stop the slideshow (S)',
+                icon: Icon(
+                  _slides == null
+                      ? Icons.slideshow_outlined
+                      : Icons.pause_circle_outline,
+                  color: _slides == null ? null : accentLight(accent),
+                ),
+                onPressed: _toggleSlideshow,
               ),
-              onPressed: _toggleSlideshow,
-            ),
-            IconButton(
-              tooltip: 'More like this (M)',
-              icon: const Icon(Icons.auto_awesome_mosaic_outlined),
-              onPressed: _showRelated,
-            ),
+            if (wide)
+              IconButton(
+                tooltip: 'More like this (M)',
+                icon: const Icon(Icons.auto_awesome_mosaic_outlined),
+                onPressed: _showRelated,
+              ),
             IconButton(
               tooltip: 'Tags and details (T)',
               icon: const Icon(Icons.sell_outlined),
@@ -343,6 +366,10 @@ class _PostViewerState extends State<PostViewer> {
                   return;
                 }
                 switch (v) {
+                  case 'slideshow':
+                    _toggleSlideshow();
+                  case 'related':
+                    await _showRelated();
                   case 'page':
                     await _launch(_sourceOf(post).postPage(post.id).toString());
                   case 'file':
@@ -371,6 +398,21 @@ class _PostViewerState extends State<PostViewer> {
                 }
               },
               itemBuilder: (_) => [
+                if (!wide) ...[
+                  PopupMenuItem(
+                    value: 'slideshow',
+                    child: Text(
+                      _slides == null
+                          ? 'Start the slideshow'
+                          : 'Stop the slideshow',
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'related',
+                    child: Text('More like this'),
+                  ),
+                  const PopupMenuDivider(),
+                ],
                 if (_sourceOf(post).available)
                   const PopupMenuItem(
                     value: 'page',
@@ -411,8 +453,6 @@ class _PostViewerState extends State<PostViewer> {
         ),
       ),
     );
-
-    final wide = MediaQuery.sizeOf(context).width > 600;
 
     return Focus(
       autofocus: true,
@@ -511,49 +551,51 @@ class _PostViewerState extends State<PostViewer> {
               .pools(postId: post.id)
               .catchError((Object _) => const <BooruPool>[])
         : null;
-    final query = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: queries.isEmpty && pools == null
-            ? const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('This post has too few tags to search by.'),
-              )
-            : ListView(
-                shrinkWrap: true,
-                children: [
-                  if (pools != null)
-                    FutureBuilder<List<BooruPool>>(
-                      future: pools,
-                      builder: (context, snap) => Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final pool in snap.data ?? const <BooruPool>[])
-                            ListTile(
-                              leading: const Icon(Icons.menu_book_outlined),
-                              title: Text('Pool: ${pool.name}'),
-                              subtitle: Text('${pool.postCount} posts'),
-                              onTap: () =>
-                                  Navigator.of(sheet)
-                                      .pop(client.poolQuery(pool)),
-                            ),
-                        ],
+    final query = await _overSlides(
+      showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheet) => SafeArea(
+          child: queries.isEmpty && pools == null
+              ? const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('This post has too few tags to search by.'),
+                )
+              : ListView(
+                  shrinkWrap: true,
+                  children: [
+                    if (pools != null)
+                      FutureBuilder<List<BooruPool>>(
+                        future: pools,
+                        builder: (context, snap) => Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final pool in snap.data ?? const <BooruPool>[])
+                              ListTile(
+                                leading: const Icon(Icons.menu_book_outlined),
+                                title: Text('Pool: ${pool.name}'),
+                                subtitle: Text('${pool.postCount} posts'),
+                                onTap: () =>
+                                    Navigator.of(sheet)
+                                        .pop(client.poolQuery(pool)),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  for (final q in queries)
-                    ListTile(
-                      leading: Icon(switch (q.category) {
-                        TagCategory.artist => Icons.brush_outlined,
-                        TagCategory.character => Icons.person_outline,
-                        TagCategory.copyright => Icons.movie_outlined,
-                        _ => Icons.auto_awesome_outlined,
-                      }, color: tagCategoryColor(q.category)),
-                      title: Text(q.label),
-                      onTap: () => Navigator.of(sheet).pop(q.query),
-                    ),
-                ],
-              ),
+                    for (final q in queries)
+                      ListTile(
+                        leading: Icon(switch (q.category) {
+                          TagCategory.artist => Icons.brush_outlined,
+                          TagCategory.character => Icons.person_outline,
+                          TagCategory.copyright => Icons.movie_outlined,
+                          _ => Icons.auto_awesome_outlined,
+                        }, color: tagCategoryColor(q.category)),
+                        title: Text(q.label),
+                        onTap: () => Navigator.of(sheet).pop(q.query),
+                      ),
+                  ],
+                ),
+        ),
       ),
     );
     if (query == null || !mounted) return;
@@ -564,15 +606,17 @@ class _PostViewerState extends State<PostViewer> {
   void _showTags() {
     final post = _post;
     final source = _sourceOf(post);
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: .55,
-        maxChildSize: .92,
-        builder: (context, scroll) =>
-            _TagSheet(post: post, source: source, scroll: scroll),
+    _overSlides(
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) => DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: .55,
+          maxChildSize: .92,
+          builder: (context, scroll) =>
+              _TagSheet(post: post, source: source, scroll: scroll),
+        ),
       ),
     );
   }

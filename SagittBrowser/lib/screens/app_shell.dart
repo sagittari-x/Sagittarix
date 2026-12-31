@@ -17,8 +17,16 @@ import 'shell_navigation.dart';
 /// bar with the draggable title and window controls, the living backdrop
 /// behind. The panel stays visible for every section and every search opened
 /// inside one; only the post viewer covers the whole window.
-class AppShell extends StatelessWidget {
+class AppShell extends StatefulWidget {
   const AppShell({super.key});
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  /// Keeps every tab, and what was typed there, when the layout changes.
+  final _content = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +39,9 @@ class AppShell extends StatelessWidget {
 
   Widget _buildShell(BuildContext context, ShellNavigation nav) {
     final store = LibraryScope.of(context);
-    final wide = MediaQuery.sizeOf(context).width >= 860;
+    final size = MediaQuery.sizeOf(context);
+    // A phone on its side is wide but too low for the side panel.
+    final wide = size.width >= 860 && size.height >= 500;
     final newTotal = store.followed.fold<int>(
       0,
       (n, f) => n + store.newCount(f),
@@ -49,6 +59,7 @@ class AppShell extends StatelessWidget {
     );
 
     final content = Column(
+      key: _content,
       children: [
         _TopBar(navigation: nav, compact: !wide),
         Expanded(child: pages),
@@ -59,7 +70,7 @@ class AppShell extends StatelessWidget {
       // System back (Android) closes an opened search before leaving the app.
       canPop: !nav.canPop,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) nav.pop();
+        if (!didPop) nav.back();
       },
       child: CallbackShortcuts(
         bindings: {
@@ -77,6 +88,18 @@ class AppShell extends StatelessWidget {
           autofocus: true,
           child: Scaffold(
             backgroundColor: SagittarixColors.bg,
+            // Behind the bar too; notices then show above it.
+            extendBody: true,
+            bottomNavigationBar: wide
+                ? null
+                : SafeArea(
+                    top: false,
+                    child: _CompactNavigation(
+                      selected: nav.section,
+                      newCount: newTotal,
+                      onSelect: nav.select,
+                    ),
+                  ),
             body: SagittarixBackdrop(
               child: SafeArea(
                 child: wide
@@ -90,16 +113,7 @@ class AppShell extends StatelessWidget {
                           Expanded(child: content),
                         ],
                       )
-                    : Column(
-                        children: [
-                          Expanded(child: content),
-                          _CompactNavigation(
-                            selected: nav.section,
-                            newCount: newTotal,
-                            onSelect: nav.select,
-                          ),
-                        ],
-                      ),
+                    : content,
               ),
             ),
           ),
@@ -610,61 +624,71 @@ class _CompactNavigation extends StatelessWidget {
         radius: const BorderRadius.all(Radius.circular(22)),
         tint: const Color(0x99120F1C),
         border: Border.all(color: SagittarixColors.glassBorder),
-        child: SizedBox(
-          height: 62,
-          child: Row(
-            children: [
-              for (final s in AppSection.values)
-                Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => onSelect(s),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedContainer(
-                          duration: sxMs(220),
-                          curve: Curves.easeOutCubic,
-                          width: s == selected ? 52 : 36,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            color: s == selected ? accent : Colors.transparent,
-                            boxShadow: s == selected
-                                ? accentGlow(accent, .45, 16)
-                                : null,
-                          ),
-                          child: Badge(
-                            isLabelVisible:
-                                s == AppSection.following && newCount > 0,
-                            label: Text('$newCount'),
-                            child: Icon(
-                              s.icon,
-                              size: 18,
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
+          child: SizedBox(
+            height: 62,
+            child: Row(
+              children: [
+                for (final s in AppSection.values)
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => onSelect(s),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedContainer(
+                            duration: sxMs(220),
+                            curve: Curves.easeOutCubic,
+                            width: s == selected ? 52 : 36,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
                               color: s == selected
-                                  ? SagittarixColors.onAccent
-                                  : SagittarixColors.muted,
+                                  ? accent
+                                  : Colors.transparent,
+                              boxShadow: s == selected
+                                  ? accentGlow(accent, .45, 16)
+                                  : null,
+                            ),
+                            alignment: Alignment.center,
+                            child: Badge(
+                              isLabelVisible:
+                                  s == AppSection.following && newCount > 0,
+                              label: Text('$newCount'),
+                              child: Icon(
+                                s.icon,
+                                size: 18,
+                                color: s == selected
+                                    ? SagittarixColors.onAccent
+                                    : SagittarixColors.muted,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          s.label,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: s == selected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: s == selected
-                                ? accentLight(accent)
-                                : SagittarixColors.muted,
+                          const SizedBox(height: 3),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              s.label,
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 1.2,
+                                fontWeight: s == selected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: s == selected
+                                    ? accentLight(accent)
+                                    : SagittarixColors.muted,
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

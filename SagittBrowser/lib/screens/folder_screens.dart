@@ -154,9 +154,8 @@ class _FollowFolderScreenState extends State<FollowFolderScreen> {
     });
   }
 
-  List<Post> _visible(LibraryStore store) => _posts
-      .where((p) => store.isVisible(p) && store.seen.shows(p))
-      .toList();
+  List<Post> _visible(LibraryStore store) =>
+      _posts.where((p) => store.isVisible(p) && store.seen.shows(p)).toList();
 
   /// Loads the feed until [page] is full (or the tags run out) and shows it.
   Future<void> _goTo(int page) async {
@@ -261,45 +260,51 @@ class _FollowFolderScreenState extends State<FollowFolderScreen> {
     final store = LibraryScope.read(context);
     final tag = TextEditingController();
     var source = store.activeSource;
+    String? error;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: Text('Add a tag to "${folder.name}"'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: tag,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  hintText: 'e.g. chastity_cage',
+        builder: (context, setLocal) {
+          void submit() => tag.text.trim().isEmpty
+              ? setLocal(() => error = 'Type a tag.')
+              : Navigator.of(context).pop(true);
+          return AlertDialog(
+            scrollable: true,
+            title: Text('Add a tag to "${folder.name}"'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: tag,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: 'e.g. chastity_cage',
+                    errorText: error,
+                  ),
+                  onSubmitted: (_) => submit(),
                 ),
-                onSubmitted: (_) => Navigator.of(context).pop(true),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<BooruSource>(
+                  isExpanded: true,
+                  initialValue: source,
+                  decoration: const InputDecoration(labelText: 'Source'),
+                  items: [
+                    for (final s in store.sources)
+                      DropdownMenuItem(value: s, child: Text(s.name)),
+                  ],
+                  onChanged: (s) => setLocal(() => source = s ?? source),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancel'),
               ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<BooruSource>(
-                initialValue: source,
-                decoration: const InputDecoration(labelText: 'Source'),
-                items: [
-                  for (final s in store.sources)
-                    DropdownMenuItem(value: s, child: Text(s.name)),
-                ],
-                onChanged: (s) => setLocal(() => source = s ?? source),
-              ),
+              FilledButton(onPressed: submit, child: const Text('Add')),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Add'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
     final value = tag.text.trim().replaceAll(' ', '_');
@@ -392,7 +397,8 @@ class _FollowFolderScreenState extends State<FollowFolderScreen> {
       folder: folder,
       stats: tags.isEmpty
           ? 'No tags yet'
-          : '${tags.length} tags · newest posts with at least one of them',
+          : '${tags.length} ${tags.length == 1 ? 'tag' : 'tags'} · '
+                'newest posts with at least one of them',
       actions: [
         const SelectPostsButton(),
         FilledButton.icon(
@@ -697,7 +703,7 @@ class FavoriteFolderScreen extends StatelessWidget {
               builder: (context, _) => _FolderHeader(
                 folder: folder,
                 stats:
-                    '${posts.length} posts'
+                    '${posts.length} ${posts.length == 1 ? 'post' : 'posts'}'
                     '${folder.shared ? ' · shared with sagitt.puppy' : ''}'
                     '${_offlineStats(offline, folder.id)}'
                     ' · right-click or long-press a thumbnail to remove it',

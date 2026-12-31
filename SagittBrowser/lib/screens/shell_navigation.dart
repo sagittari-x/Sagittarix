@@ -102,6 +102,15 @@ class ShellNavigation extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Asked first when the user goes back; true when one of them used it up
+  /// (e.g. a grid that stops picking posts).
+  final backHandlers = <bool Function()>[];
+
+  void back() {
+    if (backHandlers.any((handle) => handle())) return;
+    pop();
+  }
+
   void pop() {
     if (!canPop) return;
     _stacks[_section]!.removeLast();
@@ -117,8 +126,10 @@ class ShellNavigation extends ChangeNotifier {
     notifyListeners();
   }
 
-  static ShellNavigation of(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<ShellScope>()!.navigation;
+  static ShellNavigation of(BuildContext context) => maybeOf(context)!;
+
+  static ShellNavigation? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<ShellScope>()?.navigation;
 }
 
 class ShellScope extends InheritedWidget {

@@ -6,6 +6,7 @@ import 'package:sagittarix_core/sagittarix_core.dart';
 import '../data/library_store.dart';
 import '../data/post_export.dart';
 import '../models/post.dart';
+import '../screens/shell_navigation.dart';
 import 'export_dialog.dart';
 import 'folder_dialogs.dart';
 
@@ -90,9 +91,29 @@ class SelectableGrid extends StatefulWidget {
 
 class _SelectableGridState extends State<SelectableGrid> {
   final _selection = PostSelection();
+  ShellNavigation? _shell;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _shell?.backHandlers.remove(_stopPicking);
+    // A page of its own (not inside the shell) gets the back button itself.
+    _shell = (ModalRoute.of(context)?.isFirst ?? false)
+        ? ShellNavigation.maybeOf(context)
+        : null;
+    _shell?.backHandlers.add(_stopPicking);
+  }
+
+  /// Back ends picking, when this grid is the one on screen.
+  bool _stopPicking() {
+    if (!_selection.active || !Visibility.of(context)) return false;
+    _selection.clear();
+    return true;
+  }
 
   @override
   void dispose() {
+    _shell?.backHandlers.remove(_stopPicking);
     _selection.dispose();
     super.dispose();
   }
@@ -100,32 +121,42 @@ class _SelectableGridState extends State<SelectableGrid> {
   @override
   Widget build(BuildContext context) => PostSelectionScope(
     selection: _selection,
-    child: CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): _selection.clear,
-      },
-      child: Stack(
-        children: [
-          Positioned.fill(child: widget.child),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: widget.barBottom,
-            child: ListenableBuilder(
-              listenable: _selection,
-              builder: (context, _) => _selection.active
-                  ? Center(
-                      child: _SelectionBar(
-                        selection: _selection,
-                        posts: widget.posts,
-                        folderId: widget.folderId,
-                        title: widget.title,
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+    child: ListenableBuilder(
+      listenable: _selection,
+      builder: (context, child) => PopScope(
+        canPop: !_selection.active || !Visibility.of(context),
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _shell == null) _stopPicking();
+        },
+        child: child!,
+      ),
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): _selection.clear,
+        },
+        child: Stack(
+          children: [
+            Positioned.fill(child: widget.child),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: widget.barBottom,
+              child: ListenableBuilder(
+                listenable: _selection,
+                builder: (context, _) => _selection.active
+                    ? Center(
+                        child: _SelectionBar(
+                          selection: _selection,
+                          posts: widget.posts,
+                          folderId: widget.folderId,
+                          title: widget.title,
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
@@ -163,6 +194,8 @@ class _SelectionBar extends StatelessWidget {
   final String? folderId;
   final String title;
 
+  static String _posts(int n) => '$n ${n == 1 ? 'post' : 'posts'}';
+
   void _done(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -175,7 +208,7 @@ class _SelectionBar extends StatelessWidget {
     final picked = selection.posts;
     final choice = await pickFolder(
       context,
-      title: 'Save ${picked.length} posts to…',
+      title: 'Save ${_posts(picked.length)} to…',
       folders: store.favoriteFolders,
       noneLabel: 'Favorites (no folder)',
       create: () => createFavoriteFolder(context),
@@ -185,19 +218,19 @@ class _SelectionBar extends StatelessWidget {
     final name = choice.id == null
         ? 'Favorites'
         : store.favoriteFolder(choice.id!)?.name ?? 'the folder';
-    _done(context, '${picked.length} posts saved to $name.');
+    _done(context, '${_posts(picked.length)} saved to $name.');
   }
 
   void _unfavorite(BuildContext context) {
     final picked = selection.posts;
     LibraryScope.read(context).removeFavorites(picked);
-    _done(context, '${picked.length} posts removed from favorites.');
+    _done(context, '${_posts(picked.length)} removed from favorites.');
   }
 
   void _outOfFolder(BuildContext context) {
     final picked = selection.posts;
     LibraryScope.read(context).saveFavorites(picked, null);
-    _done(context, '${picked.length} posts moved out of the folder.');
+    _done(context, '${_posts(picked.length)} moved out of the folder.');
   }
 
   Future<void> _export(BuildContext context) async {

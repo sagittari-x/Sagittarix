@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _key = 'good_boy_app_state_v1';
 const _phone = Size(411, 914);
 const _landscape = Size(914, 411);
+const _redmi = Size(427, 924);
 
 Future<Map<String, dynamic>> _saved() async {
   final preferences = await SharedPreferences.getInstance();
@@ -56,6 +57,22 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 Future<void> _back(WidgetTester tester) async {
   await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
+}
+
+/// Fields above each other keep a gap: labels sit on their top border.
+void _expectFieldGaps(WidgetTester tester) {
+  final fields = [
+    for (final e in find.byType(InputDecorator).evaluate())
+      tester.getRect(find.byElementPredicate((other) => other == e)),
+  ]..sort((a, b) => a.top.compareTo(b.top));
+  expect(fields.length, greaterThan(1));
+  for (final a in fields) {
+    for (final b in fields.where((b) => b.top > a.top)) {
+      if (b.left < a.right && a.left < b.right) {
+        expect(b.top - a.bottom, greaterThanOrEqualTo(8), reason: '$a $b');
+      }
+    }
+  }
 }
 
 String _ago(Duration d) => DateTime.now().subtract(d).toIso8601String();
@@ -383,5 +400,42 @@ void main() {
       null,
     );
     debugDefaultTargetPlatformOverride = null;
+  });
+
+  _appTest('forms keep their fields apart', size: _redmi, (tester) async {
+    await _open(tester, 'Tasks & Rewards');
+    await _tap(tester, find.text('Create sissy task').first);
+    _expectFieldGaps(tester);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Shop'));
+    await _tap(tester, find.text('New reward').first);
+    _expectFieldGaps(tester);
+  });
+
+  _appTest('the lock rules keep their fields apart', size: _redmi, (
+    tester,
+  ) async {
+    await _open(tester, 'Chastity Sessions');
+    await _tap(tester, find.text('Start session').first);
+    await _tap(tester, find.text('Keyholder lock'));
+    _expectFieldGaps(tester);
+  });
+
+  _appTest('hour lists are as wide as the other settings', size: _redmi, (
+    tester,
+  ) async {
+    await _open(tester, 'Slut Settings');
+    double width(String title) => tester
+        .getSize(
+          find.descendant(
+            of: find
+                .ancestor(of: find.text(title), matching: find.byType(Column))
+                .first,
+            matching: find.byType(InputDecorator),
+          ),
+        )
+        .width;
+    expect(width('Active from'), width('Week starts on'));
   });
 }

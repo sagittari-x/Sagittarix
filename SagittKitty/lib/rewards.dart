@@ -762,7 +762,7 @@ class _RewardsViewState extends State<_RewardsView> {
                         ),
                         child: const Text('Import JSON'),
                       ),
-                      TextButton(
+                      OutlinedButton(
                         onPressed: _loadStarter,
                         child: const Text('Add starter pack'),
                       ),

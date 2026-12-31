@@ -1782,6 +1782,8 @@ ThemeData _buildTheme([Color accent = _defaultAccent]) {
       backgroundColor: Color(0xFF17142A),
       shape: RoundedRectangleBorder(borderRadius: _radius, side: _hardBorder),
     ),
+    datePickerTheme: sagittarixDatePicker(),
+    timePickerTheme: sagittarixTimePicker(accent),
     canvasColor: _menuColor,
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
@@ -4164,18 +4166,25 @@ class _TopBar extends StatelessWidget {
             ],
             Expanded(
               child: _WindowDragArea(
-                child: Text(
-                  section.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  // Long names shrink a little instead of losing letters.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      section.label,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: _ink,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
+            const SizedBox(width: 8),
             if (!compact) ...[
               _StatPill(label: '${data.xp} XP'),
               const SizedBox(width: 8),
@@ -4454,32 +4463,35 @@ class _HomeView extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: width),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name.isEmpty ? greeting : '$greeting, $name',
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(fontSize: 30),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(subline, style: const TextStyle(color: _muted)),
-                    ],
+            SizedBox(
+              width: width,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: width),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name.isEmpty ? greeting : '$greeting, $name',
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(fontSize: 30),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(subline, style: const TextStyle(color: _muted)),
+                      ],
+                    ),
                   ),
-                ),
-                FilledButton(
-                  onPressed: () => onNavigate(AppSection.tasks),
-                  child: const Text('+ New task'),
-                ),
-              ],
+                  FilledButton(
+                    onPressed: () => onNavigate(AppSection.tasks),
+                    child: const Text('+ New task'),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: gap),
             _Reveal(
@@ -4889,7 +4901,7 @@ class _TasksView extends StatelessWidget {
             const description = Text(
               'Import a JSON task list from a file. New tasks are added; tasks with the same title can be updated in place.',
             );
-            final action = TextButton(
+            final action = OutlinedButton(
               onPressed: () =>
                   _showImportDialog(context, data, onSave, onNotify),
               child: const Text('Import task JSON'),
@@ -4897,7 +4909,7 @@ class _TasksView extends StatelessWidget {
             if (constraints.maxWidth < 400) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [description, action],
+                children: [description, const SizedBox(height: 12), action],
               );
             }
             return Row(
@@ -5327,7 +5339,7 @@ class _ActivitySummary extends StatelessWidget {
                       message:
                           '${_formatShortDate(weeks[index])}: ${weeklyRecords[index].length} completed',
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
@@ -5359,10 +5371,16 @@ class _ActivitySummary extends StatelessWidget {
                             const SizedBox(height: 5),
                             FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(
-                                '${weeks[index].month}/${weeks[index].day}',
-                                maxLines: 1,
-                                style: Theme.of(context).textTheme.labelSmall,
+                              // One width for all, so all shrink alike.
+                              child: SizedBox(
+                                width: MediaQuery.textScalerOf(context)
+                                    .scale(32),
+                                child: Text(
+                                  '${weeks[index].month}/${weeks[index].day}',
+                                  maxLines: 1,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.labelSmall,
+                                ),
                               ),
                             ),
                           ],
@@ -5502,6 +5520,9 @@ class _AchievementsViewState extends State<_AchievementsView> {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final narrow = constraints.maxWidth < 360;
+                    final state = unlocked.contains(item.id)
+                        ? 'UNLOCKED'
+                        : 'LOCKED';
                     final unlock = Switch(
                       value: unlocked.contains(item.id),
                       onChanged: (value) {
@@ -5538,12 +5559,18 @@ class _AchievementsViewState extends State<_AchievementsView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${item.category} · ${item.description}\n'
-                            '${unlocked.contains(item.id) ? 'UNLOCKED' : 'LOCKED'}',
+                            '${item.category} · ${item.description}'
+                            '${narrow ? '' : '\n$state'}',
                             maxLines: narrow ? null : 3,
                             overflow: narrow ? null : TextOverflow.ellipsis,
                           ),
-                          if (narrow) unlock,
+                          if (narrow)
+                            Row(
+                              children: [
+                                Expanded(child: Text(state)),
+                                unlock,
+                              ],
+                            ),
                         ],
                       ),
                       trailing: narrow ? null : unlock,
@@ -5628,7 +5655,7 @@ class _PhrasesViewState extends State<_PhrasesView> {
                     _showPhraseJsonDialog(context, data, onSave, onNotify),
                 child: const Text('Import phrases'),
               ),
-              TextButton(
+              OutlinedButton(
                 onPressed: () =>
                     _showPhraseExportDialog(context, data, onNotify),
                 child: const Text('Export phrases'),
@@ -5686,7 +5713,7 @@ class _PhrasesViewState extends State<_PhrasesView> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 SizedBox(
-                  width: 280,
+                  width: _fieldWidth(context, 280),
                   child: TextField(
                     onChanged: (value) => setState(() => _query = value),
                     decoration: const InputDecoration(
@@ -6594,7 +6621,7 @@ class _SettingsView extends StatelessWidget {
               runSpacing: 0,
               children: [
                 SizedBox(
-                  width: 260,
+                  width: _fieldWidth(context, 260),
                   child: _SettingsChoice(
                     title: 'Active from',
                     subtitle: 'Reminders start at this hour.',
@@ -6608,7 +6635,7 @@ class _SettingsView extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 260,
+                  width: _fieldWidth(context, 260),
                   child: _SettingsChoice(
                     title: 'Active until',
                     subtitle: 'Reminders stop at this hour.',
@@ -6622,7 +6649,7 @@ class _SettingsView extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 260,
+                  width: _fieldWidth(context, 260),
                   child: _SettingsChoice(
                     title: 'Quiet hours from',
                     subtitle: 'Never remind during quiet hours.',
@@ -6636,7 +6663,7 @@ class _SettingsView extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 260,
+                  width: _fieldWidth(context, 260),
                   child: _SettingsChoice(
                     title: 'Quiet hours until',
                     subtitle: 'Quiet hours end at this hour.',
@@ -6650,7 +6677,7 @@ class _SettingsView extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 260,
+                  width: _fieldWidth(context, 260),
                   child: _SettingsChoice(
                     title: 'Maximum per hour',
                     subtitle: 'Counted over a rolling hour.',
@@ -6661,7 +6688,7 @@ class _SettingsView extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 260,
+                  width: _fieldWidth(context, 260),
                   child: _SettingsChoice(
                     title: 'Minimum gap',
                     subtitle: 'Then a random moment after it.',
@@ -6769,6 +6796,10 @@ class _SettingsView extends StatelessWidget {
     ],
   );
 }
+
+/// [wide] on large screens, the whole row on a phone.
+double _fieldWidth(BuildContext context, double wide) =>
+    MediaQuery.sizeOf(context).width < 640 ? double.infinity : wide;
 
 class _SettingsChoice extends StatelessWidget {
   const _SettingsChoice({
@@ -6990,7 +7021,12 @@ class _TileGrid extends StatelessWidget {
         runSpacing: gap,
         children: [
           for (final child in children)
-            SizedBox(width: width, height: height(width), child: child),
+            // Alone in its row a tile is as tall as its content.
+            SizedBox(
+              width: width,
+              height: cols == 1 ? null : height(width),
+              child: cols == 1 ? IntrinsicHeight(child: child) : child,
+            ),
         ],
       );
     },
@@ -7901,10 +7937,11 @@ Future<void> _showTaskEditor(
                   ),
                   _TextField(
                     controller: safety,
-                    label: 'Safety (shown apart from the order)',
+                    label: 'Safety (shown separately)',
                     maxLines: 2,
                   ),
                   _TextField(controller: category, label: 'Category'),
+                  const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
                     isExpanded: true,
                     initialValue: intensity,
@@ -7921,7 +7958,6 @@ Future<void> _showTaskEditor(
                       }
                     },
                   ),
-                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
@@ -10266,7 +10302,7 @@ class _TaskLibraryListState extends State<_TaskLibraryList> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SizedBox(
-                width: 280,
+                width: _fieldWidth(context, 280),
                 child: TextField(
                   onChanged: (value) => setState(() {
                     _query = value;
@@ -10869,7 +10905,7 @@ class _TrendsCard extends StatelessWidget {
             Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             _FillWrap(
-              minItemWidth: 170,
+              minItemWidth: 140,
               children: [
                 _TrendTile(
                   label: 'Completed',
@@ -13307,7 +13343,7 @@ class _RemindersSettingsState extends State<_RemindersSettings> {
             children: [
               if (data.dailyReminder)
                 SizedBox(
-                  width: 260,
+                  width: _fieldWidth(context, 260),
                   child: _SettingsChoice(
                     title: 'Check-in time',
                     subtitle: 'Skipped once you finish something.',
@@ -13322,7 +13358,7 @@ class _RemindersSettingsState extends State<_RemindersSettings> {
                 ),
               if (_desktopWindow)
                 SizedBox(
-                  width: 260,
+                  width: _fieldWidth(context, 260),
                   child: _SettingsChoice(
                     title: 'Popup stays for',
                     subtitle: 'Hovering keeps it open.',
@@ -15261,6 +15297,7 @@ Future<String?> _askNewPin(BuildContext context) async {
                 '4 to 8 digits. It cannot be recovered if you forget it.',
                 style: TextStyle(color: _muted),
               ),
+              const SizedBox(height: 12),
               TextField(
                 controller: first,
                 obscureText: true,
@@ -16297,7 +16334,8 @@ class _TaskExtrasEditorState extends State<_TaskExtrasEditor> {
           ],
           onChanged: (value) => setState(() => e.proof = value ?? 'none'),
         ),
-        if (e.proof == 'timer')
+        if (e.proof == 'timer') ...[
+          const SizedBox(height: 12),
           DropdownButtonFormField<int>(
             isExpanded: true,
             initialValue:
@@ -16311,6 +16349,8 @@ class _TaskExtrasEditorState extends State<_TaskExtrasEditor> {
             ],
             onChanged: (value) => setState(() => e.proofMinutes = value ?? 5),
           ),
+        ],
+        const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: chainOptions.containsKey(e.nextTaskId)
               ? e.nextTaskId
@@ -16328,6 +16368,7 @@ class _TaskExtrasEditorState extends State<_TaskExtrasEditor> {
           ],
           onChanged: (value) => setState(() => e.nextTaskId = value ?? ''),
         ),
+        const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           isExpanded: true,
           initialValue: e.toyPattern,
@@ -16341,7 +16382,8 @@ class _TaskExtrasEditorState extends State<_TaskExtrasEditor> {
           ],
           onChanged: (value) => setState(() => e.toyPattern = value ?? ''),
         ),
-        if (e.toyPattern.isNotEmpty)
+        if (e.toyPattern.isNotEmpty) ...[
+          const SizedBox(height: 12),
           DropdownButtonFormField<int>(
             isExpanded: true,
             initialValue: const [1, 5, 10, 20, 0].contains(e.toyMinutes)
@@ -16357,6 +16399,7 @@ class _TaskExtrasEditorState extends State<_TaskExtrasEditor> {
             ],
             onChanged: (value) => setState(() => e.toyMinutes = value ?? 5),
           ),
+        ],
       ],
     );
   }
@@ -17019,6 +17062,7 @@ class _LockSetupEditorState extends State<_LockSetupEditor> {
               ),
             ],
           ),
+          const SizedBox(height: 12),
           DropdownButtonFormField<int>(
             isExpanded: true,
             initialValue: s.penaltyMinutes,
@@ -18146,6 +18190,7 @@ class _ShopView extends StatelessWidget {
                     labelText: 'Reward (e.g. 30 min of gaming, early release)',
                   ),
                 ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: cost,
                   keyboardType: TextInputType.number,
@@ -18800,7 +18845,7 @@ Future<void> _showAcademyGoalEditor(
                   ),
                   _TextField(controller: note, label: 'Details', maxLines: 3),
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.only(top: 12),
                     child: DropdownButtonFormField<String>(
                       initialValue: courseId,
                       isExpanded: true,

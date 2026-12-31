@@ -245,4 +245,14 @@ void main() {
     expect(store.blacklist, isEmpty);
     await drainRequests(tester);
   });
+
+  testWidgets('nothing covers the way out of an error', (tester) async {
+    await _open(tester, const Size(427, 924));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await frames(tester);
+    expect(find.text('Try again').hitTestable(), findsOneWidget);
+    await drainRequests(tester);
+  });
 }

@@ -335,6 +335,9 @@ class _BrowseScreenState extends State<BrowseScreen> {
       ],
     );
 
+    // On the first page an error leaves nothing to page through, and the pager
+    // would cover its button.
+    final pager = _searched && (_error == null || _page > 1);
     // The pager is pinned to the bottom centre and keeps a fixed size.
     final page = Stack(
       children: [
@@ -344,13 +347,13 @@ class _BrowseScreenState extends State<BrowseScreen> {
           right: 16,
           bottom: 18,
           child: IgnorePointer(
-            ignoring: !_searched,
+            ignoring: !pager,
             child: AnimatedSlide(
-              offset: _searched ? Offset.zero : const Offset(0, 1.6),
+              offset: pager ? Offset.zero : const Offset(0, 1.6),
               duration: sxMs(320),
               curve: Curves.easeOutCubic,
               child: AnimatedOpacity(
-                opacity: _searched ? 1 : 0,
+                opacity: pager ? 1 : 0,
                 duration: sxMs(240),
                 child: Center(
                   child: FittedBox(
@@ -733,6 +736,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
 
   Widget _errorCard() => EmptyState(
     image: SagittAssets.error,
+    imageHeight: 160,
     title: _error!.needsCredentials
         ? 'API key needed'
         : _error!.rateLimited

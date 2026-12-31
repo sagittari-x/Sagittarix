@@ -121,7 +121,7 @@ The Flutter app currently provides:
 - User-created tasks with intensity, level, XP, selection weight, cooldown, daily limit, enabled state, a time limit, an XP expiry penalty, and an optional alternative reward.
 - Add-only task JSON import. Input IDs are ignored; malformed task data is reported.
 - Play profiles: **Hard** (default) puts every intensity in the draw from level 1 and makes skipping cost the task's XP penalty; **Extreme** (welcome wizard or settings) adds punishments for expired tasks and missed days and a daily goal of at least 3.
-- Weighted task assignment with intensity, cooldown, daily-limit, and global-pause checks. An eligible task is assigned when the app starts; an existing active task and its timer are restored instead of reset.
+- Weighted task assignment with intensity, cooldown, daily-limit, and global-pause checks. When *Automatically start the next task* is on, an eligible task is assigned when the app starts; an existing active task and its timer are restored instead of reset.
 - Task completion, expiry, and skip history. Completion gives either XP or the task's optional user-defined reward. Expiry deducts the configured XP penalty, limited to the available XP. Skipping gives neither XP nor a reward and deducts the configured XP penalty, limited to the available XP.
 - After a task ends, optional automatic assignment schedules the next eligible task after a random 5–15 minute interval. It is enabled by default and can be disabled in settings; tasks can also be started manually. If nothing is eligible, the app retries later.
 - XP and level progress, configurable daily and weekly completion goals, and daily/weekly streaks.
@@ -175,12 +175,12 @@ Work is split into stages, see `PLAN.md` (in Polish) for details:
 
 ### Added in H2–H7
 
-- **Tasks:** schedules (weekdays + time, assigned on time and kept out of the random draw), photo or minimum-time proof, chains, a toy pattern per task.
+- **Tasks:** schedules (weekdays + time, assigned on time, or as soon as the running task is done, and kept out of the random draw), photo or minimum-time proof, chains, a toy pattern per task.
 - **Keyholder lock** (start a chastity session → Keyholder lock): random release time in a range (optionally hidden), daily wheel of fortune, penalties for skipped tasks, one 15-minute hygiene break a day, keyholder PIN for early release, emergency release that always works, keeps the session XP and ends with aftercare.
 - **Conditioning:** Mantra typing mode (Training), desktop phrase flashes while in the tray (Windows), text-to-speech for phrases.
 - **Gamification:** coins, 3 daily + 2 weekly challenges (Progress), reward shop (Tasks & Rewards → Shop), streak freezes, 6-month activity heatmap.
 - **Toys + Library:** a `video.funscript` next to `video.mp4` drives the toy in sync with the feed.
-- **Widgets:** Windows mini panel (title-bar button or tray menu) and an Android home-screen widget.
+- **Widgets:** Windows mini panel (title-bar button or tray menu) and Android home-screen widgets: the current task, Phrase, Level, Today, Timer, STOP, Denial and Permission (`HomeWidgets.kt` in sagittarix_core, shared with sagitt.kitty).
 
 ## Course files
 
@@ -211,7 +211,7 @@ Enable *Let other devices sync with this computer* on Windows, press *Pair a new
 - User-authored tasks, phrases, curricula, and other content remain the user's data; the app does not ship a locked task or phrase library.
 - Optional features remain optional. Platform-specific behavior and limitations must be disclosed.
 - Task timers and rewards are informational; the app does not control a device or verify physical state. A reward is recorded, not physically delivered. XP penalties cannot reduce XP below zero.
-- Task deadlines and scheduled assignments are stored locally, but operating systems and browsers may suspend or terminate background execution. Events are processed when the app can run or resumes; task expiry itself is still processed when the app runs; reminders about it are delivered as described under *Reminders*. Opening the app restores an active task or selects an eligible task, even if a later assignment had been scheduled.
+- Task deadlines and scheduled assignments are stored locally, but operating systems and browsers may suspend or terminate background execution. Events are processed when the app can run or resumes; task expiry itself is still processed when the app runs; reminders about it are delivered as described under *Reminders*. Opening the app restores an active task; without one it selects an eligible task only when *Automatically start the next task* is on.
 - Existing tasks and imported tasks without the new fields default to a 30-minute limit, no XP penalty, and no alternative reward. JSON task imports accept `duration_minutes` (positive integer), `penalty_xp` (nonnegative integer), and `reward` (string). The global assignment pause also defers processing expiry until resumed, but it does not stop the elapsed-time clock.
 - Task-time statistics are not available. The optional time tracker measures a separate user-started session.
 - Do not add the removed xAI integration.

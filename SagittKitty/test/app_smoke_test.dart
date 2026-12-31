@@ -531,6 +531,7 @@ void main() {
       'kitty_app_state_v1': jsonEncode({
         'xp': 100,
         'auto_next_task': false,
+        'assigned_task_id': 'task',
         'tasks': [
           {
             'id': 'task',
@@ -569,6 +570,7 @@ void main() {
       'kitty_app_state_v1': jsonEncode({
         'xp': 100,
         'auto_next_task': false,
+        'assigned_task_id': 'task',
         'tasks': [
           {
             'id': 'task',

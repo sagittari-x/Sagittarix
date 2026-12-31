@@ -27,6 +27,7 @@ import 'package:webview_windows/webview_windows.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'achievement_catalog.dart';
+
 import 'package:sagittarix_core/sagittarix_core.dart';
 import 'package:sagittarix_core/dom_link.dart' as dom;
 import 'package:sagittarix_core/lan_sync.dart';
@@ -168,6 +169,7 @@ const _card = Color(0xFF16131F);
 const _glass = Color(0x0DFFFFFF);
 const _glassBorder = Color(0x1AFFFFFF);
 const _menuColor = Color(0xFF1C1830);
+
 /// Documents of this app inside the shared Sagittarix database.
 const _storageKey = 'state';
 const _sagittarixId = 'puppy';
@@ -182,8 +184,7 @@ const _legacySyncKey = 'good_boy_sync_v1';
 /// SharedPreferences store if the database can't be opened (and in tests).
 Future<SagittarixComponent> _openStore() async {
   final prefs = await SharedPreferences.getInstance();
-  final testing =
-      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+  final testing = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
   if (!testing) {
     try {
       return await openSagittarixComponent(
@@ -394,9 +395,9 @@ class TaskItem {
     if (toyMinutes > 0) 'toy_minutes': toyMinutes,
   };
 
-  TaskItem copyWith({bool? enabled, String? id}) => TaskItem(
+  TaskItem copyWith({bool? enabled, String? id, String? title}) => TaskItem(
     id: id ?? this.id,
-    title: title,
+    title: title ?? this.title,
     description: description,
     safety: safety,
     category: category,
@@ -855,6 +856,7 @@ class LocalAppData {
     this.leakedCount = 0,
     this.cockMindCount = 0,
     this.playProfile = _hardProfile,
+    this.goalBeforeExtreme = 0,
     this.maximumIntensity = 5,
     this.dailyGoal = 1,
     this.weeklyGoal = 5,
@@ -866,6 +868,7 @@ class LocalAppData {
     this.timeTrackerDailyXpCap = 100,
     this.counterServiceDay = '',
     this.globalPause = false,
+    this.pausedAt,
     this.neutralMode = false,
     this.profileName = '',
     this.profileTitle = '',
@@ -1069,6 +1072,9 @@ class LocalAppData {
   final int leakedCount;
   final int cockMindCount;
   final String playProfile;
+
+  /// The daily goal to return to when Extreme goes off (0 = none kept).
+  final int goalBeforeExtreme;
   final int maximumIntensity;
   final int dailyGoal;
   final int weeklyGoal;
@@ -1080,6 +1086,9 @@ class LocalAppData {
   final int timeTrackerDailyXpCap;
   final String counterServiceDay;
   final bool globalPause;
+
+  /// Since when the running task's clock stands still.
+  final DateTime? pausedAt;
   final bool neutralMode;
   final String profileName;
   final String profileTitle;
@@ -1136,6 +1145,7 @@ class LocalAppData {
     xp: (json['xp'] as num?)?.toInt() ?? 0,
     leakedCount: (json['leaked_count'] as num?)?.toInt() ?? 0,
     cockMindCount: (json['cock_mind_count'] as num?)?.toInt() ?? 0,
+    goalBeforeExtreme: (json['goal_before_extreme'] as num?)?.toInt() ?? 0,
     playProfile: json['play_profile'] == _extremeProfile
         ? _extremeProfile
         : _hardProfile,
@@ -1156,13 +1166,15 @@ class LocalAppData {
         (json['time_tracker_daily_xp_cap'] as num?)?.toInt() ?? 100,
     counterServiceDay: json['counter_service_day'] as String? ?? '',
     globalPause: json['global_pause'] as bool? ?? false,
+    pausedAt: DateTime.tryParse(json['paused_at'] as String? ?? ''),
     neutralMode: json['neutral_mode'] as bool? ?? false,
     profileName: json['profile_name'] as String? ?? '',
     profileTitle: json['profile_title'] as String? ?? '',
     profileAbout: json['profile_about'] as String? ?? '',
     profilePhotoBase64: json['profile_photo_base64'] as String?,
     profileCardAchievementIds: [
-      for (final id in json['profile_card_achievement_ids'] as List? ?? const [])
+      for (final id
+          in json['profile_card_achievement_ids'] as List? ?? const [])
         '$id',
     ],
     shareProfileCard: json['share_profile_card'] as bool? ?? false,
@@ -1219,10 +1231,10 @@ class LocalAppData {
     rewardChance: ((json['reward_chance'] as num?)?.toInt() ?? 0).clamp(0, 100),
     punishSkipped: json['punish_skipped'] as bool? ?? false,
     punishExpired: json['punish_expired'] as bool? ?? false,
-    rewardMaxIntensity:
-        ((json['reward_max_intensity'] as num?)?.toInt() ?? 5).clamp(1, 5),
-    punishMaxIntensity:
-        ((json['punish_max_intensity'] as num?)?.toInt() ?? 3).clamp(1, 5),
+    rewardMaxIntensity: ((json['reward_max_intensity'] as num?)?.toInt() ?? 5)
+        .clamp(1, 5),
+    punishMaxIntensity: ((json['punish_max_intensity'] as num?)?.toInt() ?? 3)
+        .clamp(1, 5),
     goalRewardDaily: json['goal_reward_daily'] as bool? ?? true,
     goalRewardWeekly: json['goal_reward_weekly'] as bool? ?? true,
     punishMissedDay: json['punish_missed_day'] as bool? ?? false,
@@ -1304,6 +1316,7 @@ class LocalAppData {
     'leaked_count': leakedCount,
     'cock_mind_count': cockMindCount,
     'play_profile': playProfile,
+    'goal_before_extreme': goalBeforeExtreme,
     'maximum_intensity': maximumIntensity,
     'daily_goal': dailyGoal,
     'weekly_goal': weeklyGoal,
@@ -1315,6 +1328,7 @@ class LocalAppData {
     'time_tracker_daily_xp_cap': timeTrackerDailyXpCap,
     'counter_service_day': counterServiceDay,
     'global_pause': globalPause,
+    'paused_at': pausedAt?.toIso8601String(),
     'neutral_mode': neutralMode,
     'profile_name': profileName,
     'profile_title': profileTitle,
@@ -1416,6 +1430,8 @@ class LocalAppData {
     DateTime? taskStartedAt,
     DateTime? nextTaskAt,
     bool clearTaskStartedAt = false,
+    DateTime? pausedAt,
+    bool clearPausedAt = false,
     bool clearNextTaskAt = false,
     bool? autoNextTask,
     DateTime? timeTrackerStartedAt,
@@ -1425,6 +1441,7 @@ class LocalAppData {
     int? leakedCount,
     int? cockMindCount,
     String? playProfile,
+    int? goalBeforeExtreme,
     int? maximumIntensity,
     int? dailyGoal,
     int? weeklyGoal,
@@ -1617,6 +1634,7 @@ class LocalAppData {
     leakedCount: leakedCount ?? this.leakedCount,
     cockMindCount: cockMindCount ?? this.cockMindCount,
     playProfile: playProfile ?? this.playProfile,
+    goalBeforeExtreme: goalBeforeExtreme ?? this.goalBeforeExtreme,
     maximumIntensity: maximumIntensity ?? this.maximumIntensity,
     dailyGoal: dailyGoal ?? this.dailyGoal,
     weeklyGoal: weeklyGoal ?? this.weeklyGoal,
@@ -1630,6 +1648,7 @@ class LocalAppData {
     timeTrackerDailyXpCap: timeTrackerDailyXpCap ?? this.timeTrackerDailyXpCap,
     counterServiceDay: counterServiceDay ?? this.counterServiceDay,
     globalPause: globalPause ?? this.globalPause,
+    pausedAt: clearPausedAt ? null : pausedAt ?? this.pausedAt,
     neutralMode: neutralMode ?? this.neutralMode,
     profileName: profileName ?? this.profileName,
     profileTitle: profileTitle ?? this.profileTitle,
@@ -1855,7 +1874,7 @@ class AppBootstrap extends StatefulWidget {
 }
 
 class _AppBootstrapState extends State<AppBootstrap> {
-  late final Future<(SagittarixComponent, LocalAppData)> _load = _loadLocalData();
+  late Future<(SagittarixComponent, LocalAppData)> _load = _loadLocalData();
 
   Future<(SagittarixComponent, LocalAppData)> _loadLocalData() async {
     try {
@@ -1878,11 +1897,18 @@ class _AppBootstrapState extends State<AppBootstrap> {
       _dedupeTaskIds(LocalAppData.fromJson(decoded)),
       DateTime.now(),
     );
+    // Before a task is picked: the Dom's queue comes first.
+    _domInbox = dom.DomInbox(store: preferences)..actions = _DomActions();
     if (!data.globalPause) {
       final existing = data.tasks
           .where((task) => task.id == data.assignedTaskId && task.enabled)
           .firstOrNull;
-      final assigned = existing ?? _pickTask(data.copyWith(assignedTaskId: ''));
+      final assigned =
+          existing ??
+          (data.autoNextTask
+              ? _domQueuedTask(data) ??
+                    _pickTask(data.copyWith(assignedTaskId: ''))
+              : null);
       data = assigned == null
           ? data.copyWith(
               assignedTaskId: '',
@@ -1898,8 +1924,9 @@ class _AppBootstrapState extends State<AppBootstrap> {
             );
     }
     _sync.load(preferences, _syncedPart(data));
-    _domInbox = dom.DomInbox(store: preferences)..actions = _DomActions();
     _sync.domInbox = _domInbox;
+    // A Dom who left before this was cleaned up on unpairing.
+    if (_sync.pairedDoms.isEmpty) _domInbox?.domGone();
     // The Dom's standing rules are checked while a Dom holds the leash.
     _domRules?.cancel();
     _domRules = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -1952,7 +1979,9 @@ class _AppBootstrapState extends State<AppBootstrap> {
                         ),
                         const SizedBox(height: 20),
                         FilledButton(
-                          onPressed: () => setState(() {}),
+                          onPressed: () => setState(() {
+                            _load = _loadLocalData();
+                          }),
                           child: const Text('Try again'),
                         ),
                       ],
@@ -2046,6 +2075,7 @@ class _GoodBoyShellState extends State<GoodBoyShell>
     _autoConnectLovense();
     _miniSave = _save;
     unawaited(_updateHomeWidget(_data));
+    unawaited(_checkHomeWidgets());
     _panic = _doPanic;
     if (_desktopWindow) {
       unawaited(
@@ -2326,7 +2356,40 @@ class _GoodBoyShellState extends State<GoodBoyShell>
       _checkTasks();
       _scheduleReminders(_data);
       _sync.onResume();
+      unawaited(_checkHomeWidgets());
     }
+  }
+
+  /// Picks up what was tapped or chosen on the Android widgets.
+  Future<void> _checkHomeWidgets() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final tap = homeWidgetTap(
+        await HomeWidget.getWidgetData<String>(homeWidgetTapKey),
+        DateTime.now(),
+      );
+      await HomeWidget.saveWidgetData<String>(homeWidgetTapKey, null);
+      if (!mounted) return;
+      if (tap == 'stop') {
+        await _doPanic();
+        _notify('Stopped. Toys stay off until you leave the app and return.');
+      } else if (tap != null) {
+        _openSectionRequest.value = tap == 'timer'
+            ? (_data.activeSession == null
+                  ? AppSection.tasks
+                  : AppSection.lockedUp)
+            : AppSection.values.where((s) => s.name == tap).firstOrNull;
+      }
+      final phrase = await HomeWidget.getWidgetData<String>(
+        homeWidgetPhraseKey,
+      );
+      if (phrase == null || !mounted) return;
+      if (await _save(applyWidgetReroll(_data, phrase, DateTime.now()))) {
+        await HomeWidget.saveWidgetData<String>(homeWidgetPhraseKey, null);
+      }
+    } on PlatformException catch (_) {
+      // The widgets' storage is unavailable: nothing to pick up.
+    } on MissingPluginException catch (_) {}
   }
 
   Future<void> _checkTasks() async {
@@ -2389,7 +2452,11 @@ class _GoodBoyShellState extends State<GoodBoyShell>
     }
     if (_data.globalPause) return;
     final now = DateTime.now();
-    final scheduledTask = _dueScheduledTask(_data, now);
+    final current = _assignedTask(_data);
+    // A due task waits for the one that is running.
+    final scheduledTask = current == null
+        ? _dueScheduledTask(_data, now)
+        : null;
     if (scheduledTask != null) {
       await _save(
         _data.copyWith(
@@ -2413,7 +2480,6 @@ class _GoodBoyShellState extends State<GoodBoyShell>
       }
       return;
     }
-    final current = _assignedTask(_data);
     if (current != null &&
         _data.taskStartedAt != null &&
         !now.isBefore(
@@ -2495,7 +2561,10 @@ class _GoodBoyShellState extends State<GoodBoyShell>
   }
 
   Future<bool> _save(LocalAppData next) async {
-    var dataToSave = _normalizeForServiceDay(next, DateTime.now());
+    var dataToSave = _followPause(
+      _normalizeForServiceDay(next, DateTime.now()),
+      DateTime.now(),
+    );
     if (!dataToSave.autoNextTask && dataToSave.nextTaskAt != null) {
       dataToSave = dataToSave.copyWith(clearNextTaskAt: true);
     }
@@ -2540,7 +2609,11 @@ class _GoodBoyShellState extends State<GoodBoyShell>
         );
       }
     }
+    final previous = _data;
     setState(() {
+      // At once, so a second change made before this one is written builds
+      // on it instead of undoing it.
+      _data = dataToSave;
       _saving = true;
       _storageError = null;
     });
@@ -2551,15 +2624,10 @@ class _GoodBoyShellState extends State<GoodBoyShell>
       );
       if (!saved) throw StateError('The platform did not confirm the save.');
       if (!mounted) return false;
-      final previousLevel = _data.level;
-      final wasSharing = _data.shareProfileCard;
-      setState(() {
-        _data = dataToSave;
-        _saving = false;
-      });
-      _syncProfileCard(dataToSave, wasSharing: wasSharing);
+      setState(() => _saving = false);
+      _syncProfileCard(dataToSave, wasSharing: previous.shareProfileCard);
       if (_widgetWatcher != null) _publishWidgetSnapshot();
-      if (dataToSave.level > previousLevel && dataToSave.xp > 0) {
+      if (dataToSave.level > previous.level && dataToSave.xp > 0) {
         _celebrateLevelUp(context, dataToSave.level);
       }
       for (final item in unlockedNow) {
@@ -2577,6 +2645,7 @@ class _GoodBoyShellState extends State<GoodBoyShell>
     } catch (error) {
       if (!mounted) return false;
       setState(() {
+        if (identical(_data, dataToSave)) _data = previous;
         _saving = false;
         _storageError = 'Changes could not be saved: $error';
       });
@@ -2781,80 +2850,99 @@ class _GoodBoyShellState extends State<GoodBoyShell>
     builder: (context, constraints) {
       final wide = constraints.maxWidth >= 1200;
       final compact = !wide;
-      return Scaffold(
-        body: SafeArea(
-          child: _WorkspaceBackground(
-            child: Row(
-              children: [
-                if (wide)
-                  _NavigationPanel(
-                    selected: _section,
-                    data: _data,
-                    onSelect: _select,
-                  ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      _TopBar(
-                        section: _section,
-                        data: _data,
-                        compact: compact,
-                        onMenu: () => setState(() => _menuOpen = !_menuOpen),
-                        onEditProfile: () =>
-                            _showProfileEditor(context, _data, _save),
-                      ),
-                      if (_menuOpen && !wide)
-                        _CompactNavigation(
-                          selected: _section,
-                          onSelect: (section) {
-                            _select(section);
-                            setState(() => _menuOpen = false);
-                          },
-                        ),
-                      if (_storageError != null)
-                        MaterialBanner(
-                          content: Text(_storageError!),
-                          actions: [
-                            TextButton(
-                              onPressed: () =>
-                                  setState(() => _storageError = null),
-                              child: const Text('Dismiss'),
-                            ),
-                          ],
-                        ),
-                      Expanded(
-                        child: _SectionContent(
+      return PopScope(
+        // Android back: closes the menu, then returns to the Dashboard.
+        canPop: !_menuOpen && _section == AppSection.home,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          if (_menuOpen) {
+            setState(() => _menuOpen = false);
+          } else {
+            _select(AppSection.home);
+          }
+        },
+        child: Scaffold(
+          body: SafeArea(
+            child: _WorkspaceBackground(
+              child: Row(
+                children: [
+                  if (wide)
+                    _NavigationPanel(
+                      selected: _section,
+                      data: _data,
+                      onSelect: _select,
+                    ),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _TopBar(
                           section: _section,
                           data: _data,
-                          saving: _saving,
                           compact: compact,
-                          onSave: _save,
-                          onNavigate: _select,
-                          onNotify: _notify,
+                          onMenu: () => setState(() => _menuOpen = !_menuOpen),
+                          onProfile: () =>
+                              _showProfileCard(context, _data, _save),
                         ),
-                      ),
-                    ],
+                        if (_menuOpen && !wide)
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxHeight: constraints.maxHeight * .5,
+                            ),
+                            child: SingleChildScrollView(
+                              child: _CompactNavigation(
+                                selected: _section,
+                                onSelect: (section) {
+                                  _select(section);
+                                  setState(() => _menuOpen = false);
+                                },
+                              ),
+                            ),
+                          ),
+                        if (_storageError != null)
+                          MaterialBanner(
+                            content: Text(_storageError!),
+                            actions: [
+                              TextButton(
+                                onPressed: () =>
+                                    setState(() => _storageError = null),
+                                child: const Text('Dismiss'),
+                              ),
+                            ],
+                          ),
+                        Expanded(
+                          child: _SectionContent(
+                            section: _section,
+                            data: _data,
+                            saving: _saving,
+                            compact: compact,
+                            onSave: _save,
+                            onNavigate: _select,
+                            onNotify: _notify,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                if (wide)
-                  _ProfilePanel(
-                    data: _data,
-                    onEdit: () => _showProfileEditor(context, _data, _save),
-                    onChoosePhoto: () =>
-                        _pickProfilePhoto(context, _data, _save),
-                    onRemovePhoto: () =>
-                        _save(_data.copyWith(clearProfilePhoto: true)),
-                  ),
-              ],
+                  if (wide)
+                    _ProfilePanel(
+                      data: _data,
+                      onEdit: () => _showProfileEditor(context, _data, _save),
+                      onChoosePhoto: () =>
+                          _pickProfilePhoto(context, _data, _save),
+                      onRemovePhoto: () =>
+                          _save(_data.copyWith(clearProfilePhoto: true)),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: _GameTaskbar(
-            data: _data,
-            section: _section,
-            onStopSession: _stopActiveSession,
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: _GameTaskbar(
+              data: _data,
+              section: _section,
+              onStopSession: _stopActiveSession,
+            ),
           ),
         ),
       );
@@ -3038,9 +3126,8 @@ class _LinkedVelvetCard extends StatefulWidget {
 }
 
 class _LinkedVelvetCardState extends State<_LinkedVelvetCard> {
-  late final Future<SharedProfileCard?> _card = SharedProfiles.read(
-    'velvet',
-  ).catchError((Object _) => null);
+  late final Future<SharedProfileCard?> _card = SharedProfiles.read('velvet')
+      .catchError((Object _) => null);
 
   @override
   Widget build(BuildContext context) => FutureBuilder<SharedProfileCard?>(
@@ -3160,6 +3247,7 @@ class _ProfileEditorDialogState extends State<_ProfileEditorDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: const Text('Edit profile card'),
     content: SizedBox(
       width: 460,
@@ -3229,7 +3317,9 @@ class _ProfileEditorDialogState extends State<_ProfileEditorDialog> {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Pin my Sagitt.Velvet profile'),
-              subtitle: const Text('Shows the card Velvet shares with this app.'),
+              subtitle: const Text(
+                'Shows the card Velvet shares with this app.',
+              ),
               value: _showVelvet,
               onChanged: (value) => setState(() => _showVelvet = value),
             ),
@@ -3251,7 +3341,7 @@ class _ProfileEditorDialogState extends State<_ProfileEditorDialog> {
       FilledButton(
         onPressed: () {
           widget.onSave(
-            widget.data.copyWith(
+            _readData().copyWith(
               profileName: _nameController.text.trim(),
               profileTitle: _titleController.text.trim(),
               profileAbout: _aboutController.text.trim(),
@@ -3309,7 +3399,7 @@ Future<void> _pickProfilePhoto(
       interpolation: img.Interpolation.average,
     );
     final optimizedPhoto = base64Encode(img.encodeJpg(avatar, quality: 82));
-    onSave(data.copyWith(profilePhotoBase64: optimizedPhoto));
+    onSave(_readData().copyWith(profilePhotoBase64: optimizedPhoto));
     if (context.mounted) {
       ScaffoldMessenger.of(
         context,
@@ -3389,6 +3479,44 @@ class _NavigationPanel extends StatelessWidget {
     ),
   );
 }
+
+/// The profile card on a phone, where the side panel has no room.
+Future<void> _showProfileCard(
+  BuildContext context,
+  LocalAppData data,
+  ValueChanged<LocalAppData> onSave,
+) => showDialog<void>(
+  context: context,
+  builder: (dialogContext) {
+    void leave(VoidCallback next) {
+      Navigator.pop(dialogContext);
+      next();
+    }
+
+    return AlertDialog(
+      scrollable: true,
+      content: SizedBox(
+        width: 340,
+        child: _ProfileCard(
+          data: data,
+          onEdit: () =>
+              leave(() => _showProfileEditor(context, _readData(), onSave)),
+          onChoosePhoto: () =>
+              leave(() => _pickProfilePhoto(context, _readData(), onSave)),
+          onRemovePhoto: () => leave(
+            () => onSave(_readData().copyWith(clearProfilePhoto: true)),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Close'),
+        ),
+      ],
+    );
+  },
+);
 
 class _ProfilePanel extends StatelessWidget {
   const _ProfilePanel({
@@ -3867,44 +3995,56 @@ class _GameTaskbar extends StatelessWidget {
         decoration: _glassBox(
           radius: const BorderRadius.all(Radius.circular(18)),
         ),
-        child: Row(
-          children: [
-            _TaskbarPill(label: 'LV ${data.level}'),
-            if (MediaQuery.sizeOf(context).width > 520) ...[
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 120,
-                child: _SegBar(value: data.xpInLevel / 500, height: 8),
-              ),
-            ],
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                activeSession ? 'Session active' : '${section.label} · ready',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: const TextStyle(
-                  color: _muted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+        // One fixed-height line: huge system fonts do not fit in it.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.1,
+          child: Row(
+            children: [
+              _TaskbarPill(label: 'LV ${data.level}'),
+              if (MediaQuery.sizeOf(context).width > 520) ...[
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 120,
+                  child: _SegBar(value: data.xpInLevel / 500, height: 8),
+                ),
+              ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  activeSession ? 'Session active' : '${section.label} · ready',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    color: _muted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-            if (activeSession) ...[
-              const SizedBox(width: 10),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF6B81),
-                  foregroundColor: _onColor,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  minimumSize: const Size(0, 36),
+              if (activeSession) ...[
+                const SizedBox(width: 10),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * .4,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFFF6B81),
+                        foregroundColor: _onColor,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        minimumSize: const Size(0, 36),
+                      ),
+                      onPressed: onStopSession,
+                      child: const Text('END SESSION'),
+                    ),
+                  ),
                 ),
-                onPressed: onStopSession,
-                child: const Text('END SESSION'),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -3942,66 +4082,72 @@ class _TopBar extends StatelessWidget {
     required this.data,
     required this.compact,
     required this.onMenu,
-    required this.onEditProfile,
+    required this.onProfile,
   });
 
   final AppSection section;
   final LocalAppData data;
   final bool compact;
   final VoidCallback onMenu;
-  final VoidCallback onEditProfile;
+  final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 68,
     child: Padding(
       padding: EdgeInsets.fromLTRB(compact ? 12 : 28, 12, compact ? 8 : 28, 0),
-      child: Row(
-        children: [
-          if (compact) ...[
-            TextButton(
-              onPressed: onMenu,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: const Size(0, 44),
+      // One fixed-height line: huge system fonts do not fit in it.
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.1,
+        child: Row(
+          children: [
+            if (compact) ...[
+              TextButton(
+                onPressed: onMenu,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 44),
+                ),
+                child: const Text('SECTIONS'),
               ),
-              child: const Text('SECTIONS'),
-            ),
-            const SizedBox(width: 4),
-          ],
-          Expanded(
-            child: _WindowDragArea(
-              child: Text(
-                section.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: _ink,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
+              const SizedBox(width: 4),
+            ],
+            Expanded(
+              child: _WindowDragArea(
+                child: Text(
+                  section.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
-          ),
-          if (!compact) ...[
-            _StatPill(label: '${data.xp} XP'),
-            const SizedBox(width: 8),
-          ],
-          _StatPill(label: 'LEVEL ${data.level}'),
-          if (compact)
-            TextButton(
-              onPressed: onEditProfile,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: const Size(0, 44),
+            if (!compact) ...[
+              _StatPill(label: '${data.xp} XP'),
+              const SizedBox(width: 8),
+            ],
+            // On the narrowest screens the bottom bar still shows the level.
+            if (MediaQuery.sizeOf(context).width >= 360)
+              _StatPill(label: 'LEVEL ${data.level}'),
+            if (compact)
+              TextButton(
+                onPressed: onProfile,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 44),
+                ),
+                child: const Text('PROFILE'),
               ),
-              child: const Text('PROFILE'),
-            ),
-          if (_desktopWindow) ...[
-            const SizedBox(width: 12),
-            const _WindowControls(),
+            if (_desktopWindow) ...[
+              const SizedBox(width: 12),
+              const _WindowControls(),
+            ],
           ],
-        ],
+        ),
       ),
     ),
   );
@@ -4073,8 +4219,7 @@ class _SectionContent extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
           children: [
             if (saving) const _SegBar(value: .5, height: 6),
-            if (section == AppSection.home ||
-                section == AppSection.lockedUp)
+            if (section == AppSection.home || section == AppSection.lockedUp)
               _DomInboxSlot(data: data, onNotify: onNotify),
             if (section == AppSection.home)
               _HomeView(
@@ -4175,7 +4320,7 @@ class _HomeView extends StatelessWidget {
     ].join(' · ');
     final weekMet = [
       for (var i = 6; i >= 0; i--)
-        _completedOnServiceDay(data, serviceDay.subtract(Duration(days: i))) >=
+        _completedOnServiceDay(data, _addDays(serviceDay, -i)) >=
             data.dailyGoal,
     ];
     final sa = data.sissyAcademy;
@@ -4621,50 +4766,44 @@ class _TasksView extends StatelessWidget {
   Widget _taskTile(BuildContext context, TaskItem task) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: _Surface(
-      child: Row(
-        children: [
-          _Tag(label: task.enabled ? 'ENABLED' : 'DISABLED'),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final status = _Tag(label: task.enabled ? 'ENABLED' : 'DISABLED');
+          final text = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(task.title, style: Theme.of(context).textTheme.titleMedium),
+              if (task.description.isNotEmpty)
                 Text(
-                  task.title,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  task.description,
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-                if (task.description.isNotEmpty)
-                  Text(
-                    task.description,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                if (task.safety.isNotEmpty) _SafetyNote(task.safety),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 6,
-                  children: [
-                    _Tag(label: task.category),
-                    _Tag(label: 'Intensity ${task.intensity}'),
-                    _Tag(label: 'Level ${task.minimumLevel}+'),
-                    _Tag(label: '${task.xp} XP'),
-                    _Tag(label: 'Weight ${_formatWeight(task.weight)}'),
-                    if (task.cooldownHours > 0)
-                      _Tag(label: '${task.cooldownHours}h cooldown'),
-                    if (task.dailyLimit > 0)
-                      _Tag(label: 'Up to ${task.dailyLimit}/day'),
-                    if (task.scheduled) _Tag(label: _scheduleLabel(task)),
-                    if (task.proof == 'photo') const _Tag(label: 'Photo proof'),
-                    if (task.proof == 'timer')
-                      _Tag(label: 'Min ${task.proofMinutes} min'),
-                    if (task.nextTaskId.isNotEmpty) const _Tag(label: 'Chain'),
-                    if (task.toyPattern.isNotEmpty) const _Tag(label: 'Toy'),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          PopupMenuButton<String>(
+              if (task.safety.isNotEmpty) _SafetyNote(task.safety),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 7,
+                runSpacing: 6,
+                children: [
+                  _Tag(label: task.category),
+                  _Tag(label: 'Intensity ${task.intensity}'),
+                  _Tag(label: 'Level ${task.minimumLevel}+'),
+                  _Tag(label: '${task.xp} XP'),
+                  _Tag(label: 'Weight ${_formatWeight(task.weight)}'),
+                  if (task.cooldownHours > 0)
+                    _Tag(label: '${task.cooldownHours}h cooldown'),
+                  if (task.dailyLimit > 0)
+                    _Tag(label: 'Up to ${task.dailyLimit}/day'),
+                  if (task.scheduled) _Tag(label: _scheduleLabel(task)),
+                  if (task.proof == 'photo') const _Tag(label: 'Photo proof'),
+                  if (task.proof == 'timer')
+                    _Tag(label: 'Min ${task.proofMinutes} min'),
+                  if (task.nextTaskId.isNotEmpty) const _Tag(label: 'Chain'),
+                  if (task.toyPattern.isNotEmpty) const _Tag(label: 'Toy'),
+                ],
+              ),
+            ],
+          );
+          final actions = PopupMenuButton<String>(
             tooltip: 'Task actions',
             child: const Padding(
               padding: EdgeInsets.all(8),
@@ -4672,11 +4811,7 @@ class _TasksView extends StatelessWidget {
             ),
             onSelected: (value) {
               if (value == 'toggle') {
-                _replaceTask(
-                  data,
-                  task.copyWith(enabled: !task.enabled),
-                  onSave,
-                );
+                _replaceTask(task.copyWith(enabled: !task.enabled), onSave);
               } else if (value == 'edit') {
                 _showTaskEditor(
                   context,
@@ -4686,28 +4821,7 @@ class _TasksView extends StatelessWidget {
                 );
               } else if (value == 'duplicate') {
                 onSave(
-                  data.copyWith(
-                    tasks: [
-                      ...data.tasks,
-                      TaskItem(
-                        id: _newId(),
-                        title: '${task.title} (copy)',
-                        description: task.description,
-                        safety: task.safety,
-                        category: task.category,
-                        intensity: task.intensity,
-                        minimumLevel: task.minimumLevel,
-                        xp: task.xp,
-                        weight: task.weight,
-                        cooldownHours: task.cooldownHours,
-                        dailyLimit: task.dailyLimit,
-                        enabled: task.enabled,
-                        durationMinutes: task.durationMinutes,
-                        penaltyXp: task.penaltyXp,
-                        reward: task.reward,
-                      ),
-                    ],
-                  ),
+                  data.copyWith(tasks: [...data.tasks, _duplicateTask(task)]),
                 );
                 onNotify('Task duplicated.');
               } else if (value == 'delete') {
@@ -4723,8 +4837,32 @@ class _TasksView extends StatelessWidget {
               const PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
               const PopupMenuItem(value: 'delete', child: Text('Delete')),
             ],
-          ),
-        ],
+          );
+          // The text gets the whole width of a narrow card.
+          if (constraints.maxWidth < 440) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(child: status),
+                    actions,
+                  ],
+                ),
+                text,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              status,
+              const SizedBox(width: 10),
+              Expanded(child: text),
+              actions,
+            ],
+          );
+        },
       ),
     ),
   );
@@ -4736,7 +4874,7 @@ class _TasksView extends StatelessWidget {
       _PageIntro(
         eyebrow: 'SISSY TRAINING LIBRARY',
         title: 'Sissy Training & Challenges',
-        description: 'Create, edit, duplicate, import, enable, or disable your own training tasks. Completion earns XP; skipping does not.',
+        description: 'Create, edit, duplicate, import, enable, or disable your own training tasks. Completion earns XP; skipping costs the task\'s XP penalty.',
         action: FilledButton(
           onPressed: () => _showTaskEditor(context, data: data, onSave: onSave),
           child: const Text('Create sissy task'),
@@ -4804,6 +4942,10 @@ class _ProgressView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
+    final doneToday = _completedOnServiceDay(
+      data,
+      _serviceDayStart(now, data.serviceDayStartHour),
+    );
     final streak = _currentStreakDays(data, now);
     final weeklyStreak = _currentWeeklyStreak(data, now);
     final weekCompletions = _currentWeekCompletions(data, now);
@@ -4822,65 +4964,68 @@ class _ProgressView extends StatelessWidget {
             _MetricCard(label: 'TOTAL XP', value: '${data.xp}'),
             _MetricCard(label: 'COMPLETED', value: '${data.completedTasks}'),
             _MetricCard(label: 'SKIPPED', value: '${data.skippedTasks}'),
-            _MetricCard(label: 'DAILY STREAK', value: '$streak days'),
-            _MetricCard(label: 'WEEKLY STREAK', value: '$weeklyStreak weeks'),
+            _MetricCard(
+              label: 'DAILY STREAK',
+              value: '$streak ${streak == 1 ? 'day' : 'days'}',
+            ),
+            _MetricCard(
+              label: 'WEEKLY STREAK',
+              value: '$weeklyStreak ${weeklyStreak == 1 ? 'week' : 'weeks'}',
+            ),
           ],
         ),
         const SizedBox(height: 14),
         _PanelPair(
           left: _Surface(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Your goals', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 10),
-              Text(
-                'Today: ${_completedOnServiceDay(data, now)} / ${data.dailyGoal} completed tasks',
-              ),
-              const SizedBox(height: 6),
-              _SegBar(
-                value:
-                    (data.dailyGoal == 0
-                            ? 0
-                            : _completedOnServiceDay(data, now) /
-                                  data.dailyGoal)
-                        .clamp(0, 1)
-                        .toDouble(),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'This week: $weekCompletions / ${data.weeklyGoal} completed tasks',
-              ),
-              const SizedBox(height: 6),
-              _SegBar(
-                value:
-                    (data.weeklyGoal == 0
-                            ? 0
-                            : weekCompletions / data.weeklyGoal)
-                        .clamp(0, 1)
-                        .toDouble(),
-              ),
-            ],
-          ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Your goals',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 10),
+                Text('Today: $doneToday / ${data.dailyGoal} completed tasks'),
+                const SizedBox(height: 6),
+                _SegBar(
+                  value: (data.dailyGoal == 0 ? 0 : doneToday / data.dailyGoal)
+                      .clamp(0, 1)
+                      .toDouble(),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'This week: $weekCompletions / ${data.weeklyGoal} completed tasks',
+                ),
+                const SizedBox(height: 6),
+                _SegBar(
+                  value:
+                      (data.weeklyGoal == 0
+                              ? 0
+                              : weekCompletions / data.weeklyGoal)
+                          .clamp(0, 1)
+                          .toDouble(),
+                ),
+              ],
+            ),
           ),
           right: _Surface(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Daily slut counters',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 10),
-              Text('Leaked: ${data.leakedCount}'),
-              Text('Cock Mind: ${data.cockMindCount}'),
-              const SizedBox(height: 6),
-              Text(
-                'Counts follow the service-day boundary configured in Settings.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Daily slut counters',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 10),
+                Text('Leaked: ${data.leakedCount}'),
+                Text('Cock Mind: ${data.cockMindCount}'),
+                const SizedBox(height: 6),
+                Text(
+                  'Counts follow the service-day boundary configured in Settings.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -5045,10 +5190,19 @@ class _TimeTrackerCardState extends State<_TimeTrackerCard> {
                     ),
                     TextButton(
                       onPressed: () {
+                        // XP that is ready is not lost by stopping.
+                        if (claimableXp > 0) {
+                          _claimTimeTracker(
+                            widget.data,
+                            widget.onSave,
+                            widget.onNotify,
+                          );
+                        } else {
+                          widget.onNotify('Time-tracking session stopped.');
+                        }
                         widget.onSave(
-                          widget.data.copyWith(clearTimeTracker: true),
+                          _readData().copyWith(clearTimeTracker: true),
                         );
-                        widget.onNotify('Time-tracking session stopped.');
                       },
                       child: const Text('Stop tracker'),
                     ),
@@ -5129,9 +5283,7 @@ class _ActivitySummary extends StatelessWidget {
     final currentWeek = _weekStart(DateTime.now(), data);
     final weeks = List.generate(
       12,
-      (index) => currentWeek.subtract(
-        Duration(days: (11 - index) * DateTime.daysPerWeek),
-      ),
+      (index) => _addDays(currentWeek, (index - 11) * DateTime.daysPerWeek),
     );
     final weeklyRecords = weeks
         .map((week) => _completedInWeek(week, data))
@@ -5294,9 +5446,11 @@ class _AchievementsViewState extends State<_AchievementsView> {
             children: [
               Icon(Icons.emoji_events_rounded, color: _pink),
               const SizedBox(width: 12),
-              Text(
-                '$unlockedCount / ${allAchievements.length} unlocked',
-                style: const TextStyle(fontWeight: FontWeight.w800),
+              Flexible(
+                child: Text(
+                  '$unlockedCount / ${allAchievements.length} unlocked',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -5343,44 +5497,56 @@ class _AchievementsViewState extends State<_AchievementsView> {
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _Surface(
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: _TrophyArt(
-                    category: item.category,
-                    unlocked: unlocked.contains(item.id),
-                    icon: item.icon,
-                  ),
-                  title: Row(
-                    children: [
-                      Flexible(child: Text(item.title)),
-                      if (item.tracked) ...[
-                        const SizedBox(width: 8),
-                        const _Tag(label: 'Auto'),
-                      ],
-                    ],
-                  ),
-                  subtitle: Text(
-                    '${item.category} · ${item.description}\n'
-                    '${unlocked.contains(item.id) ? 'UNLOCKED' : 'LOCKED'}',
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: Switch(
-                    value: unlocked.contains(item.id),
-                    onChanged: (value) {
-                      final next = {...unlocked};
-                      if (value) {
-                        next.add(item.id);
-                      } else {
-                        next.remove(item.id);
-                      }
-                      widget.onSave(
-                        widget.data.copyWith(
-                          unlockedAchievementIds: next.toList(),
-                        ),
-                      );
-                    },
-                  ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final narrow = constraints.maxWidth < 360;
+                    final unlock = Switch(
+                      value: unlocked.contains(item.id),
+                      onChanged: (value) {
+                        final next = {...unlocked};
+                        if (value) {
+                          next.add(item.id);
+                        } else {
+                          next.remove(item.id);
+                        }
+                        widget.onSave(
+                          widget.data.copyWith(
+                            unlockedAchievementIds: next.toList(),
+                          ),
+                        );
+                      },
+                    );
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: _TrophyArt(
+                        category: item.category,
+                        unlocked: unlocked.contains(item.id),
+                        icon: item.icon,
+                      ),
+                      title: Row(
+                        children: [
+                          Flexible(child: Text(item.title)),
+                          if (item.tracked) ...[
+                            const SizedBox(width: 8),
+                            const _Tag(label: 'Auto'),
+                          ],
+                        ],
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${item.category} · ${item.description}\n'
+                            '${unlocked.contains(item.id) ? 'UNLOCKED' : 'LOCKED'}',
+                            maxLines: narrow ? null : 3,
+                            overflow: narrow ? null : TextOverflow.ellipsis,
+                          ),
+                          if (narrow) unlock,
+                        ],
+                      ),
+                      trailing: narrow ? null : unlock,
+                    );
+                  },
                 ),
               ),
             ),
@@ -5648,9 +5814,11 @@ class _SessionsView extends StatelessWidget {
       for (final session in data.sessions.reversed)
         if (session.endedAt != null) session,
     ];
-    final totalHours = finished.fold<int>(
+    // With the running session, like "Longest".
+    final now = DateTime.now();
+    final totalHours = data.sessions.fold<int>(
       0,
-      (sum, s) => sum + s.endedAt!.difference(s.startedAt).inHours,
+      (sum, s) => sum + (s.endedAt ?? now).difference(s.startedAt).inHours,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -5877,8 +6045,18 @@ class _SessionsView extends StatelessWidget {
 /// is on screen at a time, so shared keys are safe).
 final _settingsAnchors = {
   for (final name in const [
-    'appearance', 'tasks', 'timer', 'windows', 'sync', 'privacy',
-    'conditioning', 'reminders', 'devices', 'sounds', 'phrases', 'academy',
+    'appearance',
+    'tasks',
+    'timer',
+    'windows',
+    'sync',
+    'privacy',
+    'conditioning',
+    'reminders',
+    'devices',
+    'sounds',
+    'phrases',
+    'academy',
     'data',
   ])
     name: GlobalKey(debugLabel: 'settings-$name'),
@@ -6593,6 +6771,11 @@ class _SettingsView extends StatelessWidget {
                   child: const Text('Update starter texts'),
                 ),
                 OutlinedButton(
+                  onPressed: () =>
+                      _addStarterContent(context, onSave, onNotify),
+                  child: const Text('Add starter content'),
+                ),
+                OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFFF8FA0),
                     side: const BorderSide(color: Color(0x80FF6B81)),
@@ -6947,7 +7130,11 @@ class _PanelPair extends StatelessWidget {
       if (constraints.maxWidth < 760) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [left, SizedBox(height: gap), right],
+          children: [
+            left,
+            SizedBox(height: gap),
+            right,
+          ],
         );
       }
       return IntrinsicHeight(
@@ -7016,12 +7203,18 @@ class _PhraseBanner extends StatelessWidget {
   );
 }
 
-DateTime _serviceDayStart(DateTime date, int startHour) {
-  final calendarDay = DateTime(date.year, date.month, date.day);
-  return date.hour < startHour
-      ? calendarDay.subtract(const Duration(days: 1))
-      : calendarDay;
-}
+/// The day [date] belongs to, as its midnight; the hours before [startHour]
+/// belong to the day before.
+DateTime _serviceDayStart(DateTime date, int startHour) =>
+    _addDays(date, date.hour < startHour ? -1 : 0);
+
+/// Midnight [days] later; not 24-hour steps, which slip when the clocks change.
+DateTime _addDays(DateTime date, int days) =>
+    DateTime(date.year, date.month, date.day + days);
+
+/// The moment service day [day] begins.
+DateTime _dayBegins(LocalAppData data, DateTime day) =>
+    DateTime(day.year, day.month, day.day, data.serviceDayStartHour);
 
 String _serviceDayKey(DateTime date, int startHour) {
   final day = _serviceDayStart(date, startHour);
@@ -7038,8 +7231,9 @@ LocalAppData _normalizeForServiceDay(LocalAppData data, DateTime now) {
   );
 }
 
+/// [day] comes from [_serviceDayStart], never a moment such as now.
 int _completedOnServiceDay(LocalAppData data, DateTime day) {
-  final key = _serviceDayKey(day, data.serviceDayStartHour);
+  final key = _dayStamp(day);
   return data.history
       .where(
         (record) =>
@@ -7053,20 +7247,90 @@ int _currentStreakDays(LocalAppData data, DateTime now) {
   final today = _serviceDayStart(now, data.serviceDayStartHour);
   final anchor = _completedOnServiceDay(data, today) >= data.dailyGoal
       ? today
-      : today.subtract(const Duration(days: 1));
+      : _addDays(today, -1);
   var streak = 0;
   var day = anchor;
   while (_completedOnServiceDay(data, day) >= data.dailyGoal ||
       _dayFrozen(data, day)) {
     streak++;
-    day = day.subtract(const Duration(days: 1));
+    day = _addDays(day, -1);
   }
   return streak;
 }
 
+/// Every count that follows the service day, at a chosen moment.
+@visibleForTesting
+({
+  int done,
+  int streak,
+  int trainingStreak,
+  List<String>? frozen,
+  ({String day, bool punish})? missed,
+})
+debugDayCounts(LocalAppData data, DateTime now) => (
+  done: _completedOnServiceDay(
+    data,
+    _serviceDayStart(now, data.serviceDayStartHour),
+  ),
+  streak: _currentStreakDays(data, now),
+  trainingStreak: _trainingStreak(data, now),
+  frozen: _autoStreakFreeze(data, now)?.frozenDays,
+  missed: _missedDayCheck(data, now),
+);
+
+@visibleForTesting
+({int today, int netXp, Set<DateTime> active, int weeklyStreak}) debugPeriods(
+  LocalAppData data,
+  DateTime now,
+) {
+  final day = _serviceDayStart(now, data.serviceDayStartHour);
+  final stats = _statsBetween(
+    data,
+    _dayBegins(data, day),
+    _dayBegins(data, _addDays(day, 1)),
+  );
+  return (
+    today:
+        _challenges(data, now)
+            .where((c) => c.id.endsWith(':tasks') && !c.weekly)
+            .map((c) => c.progress)
+            .firstOrNull ??
+        stats.completed,
+    netXp: stats.xp,
+    active: _activityDays(data).toSet(),
+    weeklyStreak: _currentWeeklyStreak(data, now),
+  );
+}
+
+@visibleForTesting
+TaskItem debugDuplicateTask(TaskItem task) => _duplicateTask(task);
+
+@visibleForTesting
+Future<bool> debugSave(LocalAppData Function(LocalAppData) change) =>
+    _miniSave(change(_readData()));
+
+@visibleForTesting
+Future<void> debugEditTask(BuildContext context, String id) => _showTaskEditor(
+  context,
+  data: _readData(),
+  onSave: _miniSave,
+  existing: _readData().tasks.firstWhere((task) => task.id == id),
+);
+
+@visibleForTesting
+Future<Directory?> debugBackupDirectory() => _backupDirectory();
+
+@visibleForTesting
+Future<void> debugAutoBackup(LocalAppData data) => _autoBackup(data);
+
+@visibleForTesting
+Future<List<String>> debugBackupLabels() async => [
+  for (final file in await _listBackups()) _backupLabel(file),
+];
+
 int _currentWeekCompletions(LocalAppData data, DateTime now) {
   final start = _weekStart(now, data);
-  final end = start.add(const Duration(days: DateTime.daysPerWeek));
+  final end = _addDays(start, DateTime.daysPerWeek);
   return data.history
       .where(
         (record) =>
@@ -7087,12 +7351,12 @@ int _currentWeeklyStreak(LocalAppData data, DateTime now) {
   final thisWeek = _weekStart(now, data);
   final anchor = _completedInWeek(thisWeek, data).length >= data.weeklyGoal
       ? thisWeek
-      : thisWeek.subtract(const Duration(days: DateTime.daysPerWeek));
+      : _addDays(thisWeek, -DateTime.daysPerWeek);
   var streak = 0;
   var week = anchor;
   while (_completedInWeek(week, data).length >= data.weeklyGoal) {
     streak++;
-    week = week.subtract(const Duration(days: DateTime.daysPerWeek));
+    week = _addDays(week, -DateTime.daysPerWeek);
   }
   return streak;
 }
@@ -7102,11 +7366,11 @@ DateTime _weekStart(DateTime date, LocalAppData data) {
   final daysSinceWeekStart =
       (serviceDay.weekday - data.weekStartDay + DateTime.daysPerWeek) %
       DateTime.daysPerWeek;
-  return serviceDay.subtract(Duration(days: daysSinceWeekStart));
+  return _addDays(serviceDay, -daysSinceWeekStart);
 }
 
 List<TaskRecord> _completedInWeek(DateTime start, LocalAppData data) {
-  final end = start.add(const Duration(days: DateTime.daysPerWeek));
+  final end = _addDays(start, DateTime.daysPerWeek);
   return data.history.where((record) {
     if (record.outcome != TaskOutcome.completed) return false;
     final serviceDay = _serviceDayStart(
@@ -7115,6 +7379,28 @@ List<TaskRecord> _completedInWeek(DateTime start, LocalAppData data) {
     );
     return !serviceDay.isBefore(start) && serviceDay.isBefore(end);
   }).toList();
+}
+
+/// When the running task started, moved on by the time spent paused.
+DateTime? _taskClockStart(LocalAppData data, DateTime now) {
+  final started = data.taskStartedAt;
+  final paused = data.pausedAt;
+  if (started == null || paused == null) return started;
+  final from = started.isAfter(paused) ? started : paused;
+  return now.isAfter(from) ? started.add(now.difference(from)) : started;
+}
+
+/// Notes when a pause begins and, when it ends, gives the running task the
+/// paused time back.
+LocalAppData _followPause(LocalAppData data, DateTime now) {
+  if (data.globalPause) {
+    return data.pausedAt == null ? data.copyWith(pausedAt: now) : data;
+  }
+  if (data.pausedAt == null) return data;
+  return data.copyWith(
+    taskStartedAt: _taskClockStart(data, now),
+    clearPausedAt: true,
+  );
 }
 
 TaskItem? _assignedTask(LocalAppData data) => data.tasks
@@ -7130,14 +7416,17 @@ const _extremeProfile = 'extreme';
 LocalAppData _withPlayProfile(LocalAppData data, String profile) {
   if (profile == data.playProfile) return data;
   final extreme = profile == _extremeProfile;
+  final before = data.goalBeforeExtreme;
   return data.copyWith(
+    goalBeforeExtreme: extreme ? data.dailyGoal : 0,
     playProfile: profile,
     punishExpired: extreme,
     punishMissedDay: extreme,
     dailyGoal: extreme
         ? math.max(data.dailyGoal, 3)
-        : data.dailyGoal == 3
-        ? 1
+        // A goal changed during Extreme stays.
+        : data.dailyGoal == math.max(before, 3)
+        ? (before == 0 ? 1 : before)
         : data.dailyGoal,
   );
 }
@@ -7295,7 +7584,8 @@ Future<void> _recordTask(
       : outcome == TaskOutcome.skipped
       ? 'Task skipped · $penalty XP deducted'
       : 'Task expired · $penalty XP deducted';
-  if (chained != null) {
+  if (chained != null || outcome == TaskOutcome.expired) {
+    // Undoing an expiry would only let the task expire again.
     onNotify(message);
   } else {
     // A misclick on Complete/Skip can be reverted for a few seconds.
@@ -7359,11 +7649,12 @@ String _formatDuration(Duration duration) {
   return '${hours}h ${minutes}m';
 }
 
-void _replaceTask(
-  LocalAppData data,
-  TaskItem task,
-  ValueChanged<LocalAppData> onSave,
-) {
+TaskItem _duplicateTask(TaskItem task) =>
+    task.copyWith(id: _newId(), title: '${task.title} (copy)');
+
+void _replaceTask(TaskItem task, ValueChanged<LocalAppData> onSave) {
+  // Read now: the editor may have been open for a while.
+  final data = _readData();
   onSave(
     data.copyWith(
       tasks: data.tasks
@@ -7374,10 +7665,10 @@ void _replaceTask(
 }
 
 void _replaceAcademyCourse(
-  LocalAppData data,
   AcademyCourse course,
   ValueChanged<LocalAppData> onSave,
 ) {
+  final data = _readData();
   onSave(
     data.copyWith(
       academyCourses: data.academyCourses
@@ -7399,6 +7690,7 @@ Future<void> _showAcademyCourseEditor(
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       title: Text(existing == null ? 'Create course' : 'Edit course'),
       content: SizedBox(
         width: 480,
@@ -7430,7 +7722,7 @@ Future<void> _showAcademyCourseEditor(
         ),
         FilledButton(
           onPressed: () {
-            if (!formKey.currentState!.validate()) return;
+            if (!_checkForm(formKey)) return;
             final course = existing == null
                 ? AcademyCourse(
                     id: _newId(),
@@ -7442,11 +7734,14 @@ Future<void> _showAcademyCourseEditor(
                     description: description.text.trim(),
                   );
             if (existing == null) {
+              final latest = _readData();
               onSave(
-                data.copyWith(academyCourses: [...data.academyCourses, course]),
+                latest.copyWith(
+                  academyCourses: [...latest.academyCourses, course],
+                ),
               );
             } else {
-              _replaceAcademyCourse(data, course, onSave);
+              _replaceAcademyCourse(course, onSave);
             }
             Navigator.pop(dialogContext);
           },
@@ -7470,6 +7765,7 @@ Future<void> _showAcademyModuleEditor(
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       title: Text(existing == null ? 'Add module' : 'Edit module'),
       content: SizedBox(
         width: 480,
@@ -7501,7 +7797,7 @@ Future<void> _showAcademyModuleEditor(
         ),
         FilledButton(
           onPressed: () {
-            if (!formKey.currentState!.validate()) return;
+            if (!_checkForm(formKey)) return;
             final module = existing == null
                 ? AcademyModule(
                     id: _newId(),
@@ -7517,11 +7813,7 @@ Future<void> _showAcademyModuleEditor(
                 : course.modules
                       .map((item) => item.id == module.id ? module : item)
                       .toList();
-            _replaceAcademyCourse(
-              data,
-              course.copyWith(modules: modules),
-              onSave,
-            );
+            _replaceAcademyCourse(course.copyWith(modules: modules), onSave);
             Navigator.pop(dialogContext);
           },
           child: const Text('Save module'),
@@ -7569,9 +7861,10 @@ Future<void> _deleteAcademyCourse(
         'inside it?',
   );
   if (!confirmed) return;
+  final latest = _readData();
   onSave(
-    data.copyWith(
-      academyCourses: data.academyCourses
+    latest.copyWith(
+      academyCourses: latest.academyCourses
           .where((item) => item.id != course.id)
           .toList(),
     ),
@@ -7592,7 +7885,6 @@ Future<void> _deleteAcademyModule(
   );
   if (!confirmed) return;
   _replaceAcademyCourse(
-    data,
     course.copyWith(
       modules: course.modules.where((item) => item.id != module.id).toList(),
     ),
@@ -7635,6 +7927,7 @@ Future<void> _showTaskEditor(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
+        scrollable: true,
         title: Text(existing == null ? 'Create sissy task' : 'Edit sissy task'),
         content: SizedBox(
           width: 480,
@@ -7661,6 +7954,7 @@ Future<void> _showTaskEditor(
                   ),
                   _TextField(controller: category, label: 'Category'),
                   DropdownButtonFormField<int>(
+                    isExpanded: true,
                     initialValue: intensity,
                     decoration: const InputDecoration(
                       labelText: 'Intensity (1-5)',
@@ -7752,7 +8046,7 @@ Future<void> _showTaskEditor(
           ),
           FilledButton(
             onPressed: () {
-              if (!formKey.currentState!.validate()) return;
+              if (!_checkForm(formKey)) return;
               final item = TaskItem(
                 id: existing?.id ?? _newId(),
                 title: title.text.trim(),
@@ -7780,9 +8074,10 @@ Future<void> _showTaskEditor(
                 toyMinutes: extras.toyPattern.isEmpty ? 0 : extras.toyMinutes,
               );
               if (existing == null) {
-                onSave(data.copyWith(tasks: [...data.tasks, item]));
+                final latest = _readData();
+                onSave(latest.copyWith(tasks: [...latest.tasks, item]));
               } else {
-                _replaceTask(data, item, onSave);
+                _replaceTask(item, onSave);
               }
               Navigator.pop(dialogContext);
             },
@@ -7792,6 +8087,19 @@ Future<void> _showTaskEditor(
       ),
     ),
   );
+}
+
+/// What is wrong with pasted or picked JSON, without the parser's own terms.
+String _jsonProblem(FormatException error) => error.source == null
+    ? error.message
+    : 'This is not valid JSON. Check the commas, quotes and brackets.';
+
+/// Whether every field is fine; otherwise scrolls to the first wrong one.
+bool _checkForm(GlobalKey<FormState> form) {
+  final wrong = form.currentState!.validateGranularly();
+  if (wrong.isEmpty) return true;
+  Scrollable.ensureVisible(wrong.first.context, alignment: .5);
+  return false;
 }
 
 class _TextField extends StatelessWidget {
@@ -7853,6 +8161,7 @@ Future<void> _showImportDialog(
 ) async {
   final controller = TextEditingController();
   var updateExisting = true;
+  String? error;
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
@@ -7890,9 +8199,11 @@ Future<void> _showImportDialog(
                 controller: controller,
                 minLines: 6,
                 maxLines: 12,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: '[{"title":"Example","xp":50}]',
                   alignLabelWithHint: true,
+                  errorText: error,
+                  errorMaxLines: 4,
                 ),
               ),
               const SizedBox(height: 6),
@@ -7991,10 +8302,10 @@ Future<void> _showImportDialog(
                     if (skipped > 0) '$skipped already in your library skipped',
                   ].join(' · '),
                 );
-              } on FormatException catch (error) {
-                onNotify('Import failed: ${error.message}');
-              } on TypeError catch (error) {
-                onNotify('Import failed: invalid field type ($error).');
+              } on FormatException catch (e) {
+                setDialogState(() => error = _jsonProblem(e));
+              } on TypeError catch (e) {
+                setDialogState(() => error = 'Invalid field type ($e).');
               }
             },
             child: const Text('Import'),
@@ -8029,9 +8340,10 @@ Future<void> _confirmDeleteTask(
     ),
   );
   if (confirmed == true) {
+    final latest = _readData();
     onSave(
-      data.copyWith(
-        tasks: data.tasks.where((item) => item.id != task.id).toList(),
+      latest.copyWith(
+        tasks: latest.tasks.where((item) => item.id != task.id).toList(),
       ),
     );
   }
@@ -8058,6 +8370,7 @@ Future<void> _showPhraseEditor(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
+        scrollable: true,
         title: Text(
           existing == null ? 'Write a dirty phrase' : 'Edit dirty phrase',
         ),
@@ -8090,6 +8403,7 @@ Future<void> _showPhraseEditor(
                         child: Padding(
                           padding: const EdgeInsets.only(top: 12),
                           child: DropdownButtonFormField<int>(
+                            isExpanded: true,
                             initialValue: intensity,
                             dropdownColor: _menuColor,
                             decoration: const InputDecoration(
@@ -8143,7 +8457,7 @@ Future<void> _showPhraseEditor(
           ),
           FilledButton(
             onPressed: () {
-              if (!formKey.currentState!.validate()) return;
+              if (!_checkForm(formKey)) return;
               final phrase = UserPhrase(
                 id: existing?.id ?? _newId(),
                 text: controller.text.trim(),
@@ -8189,109 +8503,114 @@ Future<void> _showPhraseJsonDialog(
   ValueChanged<String> onNotify,
 ) async {
   final controller = TextEditingController();
+  String? error;
   await showDialog<void>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      scrollable: true,
-      title: const Text('Import dirty phrases from JSON'),
-      content: SizedBox(
-        width: 540,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Paste a JSON array of dirty phrases with non-empty text. Input IDs are ignored; existing phrases are kept.',
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () async {
-                try {
-                  final file = await FilePicker.pickFile(
-                    type: FileType.custom,
-                    allowedExtensions: const ['json', 'txt'],
-                  );
-                  if (file == null) return;
-                  controller.text = utf8.decode(
-                    await file.readAsBytes(),
-                    allowMalformed: true,
-                  );
-                } on PlatformException catch (error) {
-                  onNotify('Could not open the file picker: $error');
-                }
-              },
-              child: const Text('Choose JSON file…'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              minLines: 6,
-              maxLines: 12,
-              decoration: const InputDecoration(
-                hintText: '[{"text":"Your own phrase","minimum_level":1}]',
-                alignLabelWithHint: true,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setDialogState) => AlertDialog(
+        scrollable: true,
+        title: const Text('Import dirty phrases from JSON'),
+        content: SizedBox(
+          width: 540,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Paste a JSON array of dirty phrases with non-empty text. Input IDs are ignored; existing phrases are kept.',
               ),
-            ),
-          ],
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () async {
+                  try {
+                    final file = await FilePicker.pickFile(
+                      type: FileType.custom,
+                      allowedExtensions: const ['json', 'txt'],
+                    );
+                    if (file == null) return;
+                    controller.text = utf8.decode(
+                      await file.readAsBytes(),
+                      allowMalformed: true,
+                    );
+                  } on PlatformException catch (error) {
+                    onNotify('Could not open the file picker: $error');
+                  }
+                },
+                child: const Text('Choose JSON file…'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                minLines: 6,
+                maxLines: 12,
+                decoration: InputDecoration(
+                  errorText: error,
+                  errorMaxLines: 4,
+                  hintText: '[{"text":"Your own phrase","minimum_level":1}]',
+                  alignLabelWithHint: true,
+                ),
+              ),
+            ],
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              try {
+                final decoded = jsonDecode(controller.text);
+                if (decoded is! List) {
+                  throw const FormatException('Expected a JSON array.');
+                }
+                final current = _readData();
+                final imported = <UserPhrase>[];
+                final known = {
+                  for (final item in current.phrases)
+                    item.text.trim().toLowerCase(),
+                };
+                var skipped = 0;
+                for (final value in decoded) {
+                  if (value is! Map ||
+                      value['text'] is! String ||
+                      (value['text'] as String).trim().isEmpty) {
+                    throw const FormatException(
+                      'Every phrase must have non-empty text.',
+                    );
+                  }
+                  final json = Map<String, dynamic>.from(value);
+                  json['id'] = _newId();
+                  final phrase = UserPhrase.fromJson(json);
+                  if (phrase.minimumLevel < 1) {
+                    throw const FormatException(
+                      'Minimum level must be at least one.',
+                    );
+                  }
+                  if (!known.add(phrase.text.trim().toLowerCase())) {
+                    skipped++;
+                    continue;
+                  }
+                  imported.add(phrase);
+                }
+                onSave(
+                  current.copyWith(phrases: [...current.phrases, ...imported]),
+                );
+                Navigator.pop(dialogContext);
+                onNotify(
+                  '${imported.length} phrase(s) imported'
+                  '${skipped == 0 ? '' : ' · $skipped duplicate(s) skipped'}.',
+                );
+              } on FormatException catch (e) {
+                setDialogState(() => error = _jsonProblem(e));
+              } on TypeError catch (e) {
+                setDialogState(() => error = 'Invalid field type ($e).');
+              }
+            },
+            child: const Text('Import'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () {
-            try {
-              final decoded = jsonDecode(controller.text);
-              if (decoded is! List) {
-                throw const FormatException('Expected a JSON array.');
-              }
-              final current = _readData();
-              final imported = <UserPhrase>[];
-              final known = {
-                for (final item in current.phrases)
-                  item.text.trim().toLowerCase(),
-              };
-              var skipped = 0;
-              for (final value in decoded) {
-                if (value is! Map ||
-                    value['text'] is! String ||
-                    (value['text'] as String).trim().isEmpty) {
-                  throw const FormatException(
-                    'Every phrase must have non-empty text.',
-                  );
-                }
-                final json = Map<String, dynamic>.from(value);
-                json['id'] = _newId();
-                final phrase = UserPhrase.fromJson(json);
-                if (phrase.minimumLevel < 1) {
-                  throw const FormatException(
-                    'Minimum level must be at least one.',
-                  );
-                }
-                if (!known.add(phrase.text.trim().toLowerCase())) {
-                  skipped++;
-                  continue;
-                }
-                imported.add(phrase);
-              }
-              onSave(
-                current.copyWith(phrases: [...current.phrases, ...imported]),
-              );
-              Navigator.pop(dialogContext);
-              onNotify(
-                '${imported.length} phrase(s) imported'
-                '${skipped == 0 ? '' : ' · $skipped duplicate(s) skipped'}.',
-              );
-            } on FormatException catch (error) {
-              onNotify('Import failed: ${error.message}');
-            } on TypeError catch (error) {
-              onNotify('Import failed: invalid field type ($error).');
-            }
-          },
-          child: const Text('Import'),
-        ),
-      ],
     ),
   );
 }
@@ -8308,6 +8627,7 @@ Future<void> _showPhraseExportDialog(
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       title: const Text('Export your dirty phrases'),
       content: SizedBox(
         width: 540,
@@ -8381,6 +8701,7 @@ Future<void> _importSissyAcademySave(
   final raw = await showDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       title: const Text('Import Sissy Academy save'),
       content: SizedBox(
         width: 560,
@@ -8445,7 +8766,7 @@ Future<void> _importSissyAcademySave(
   try {
     decoded = jsonDecode(raw);
   } on FormatException catch (error) {
-    onNotify('Import failed: ${error.message}');
+    onNotify('Import failed: ${_jsonProblem(error)}');
     return;
   }
   await _previewSissyAcademyImport(context, decoded, onSave, onNotify);
@@ -8463,7 +8784,7 @@ Future<void> _previewSissyAcademyImport(
   try {
     profile = parseSissyAcademySave(decoded, DateTime.now());
   } on FormatException catch (error) {
-    onNotify('Import failed: ${error.message}');
+    onNotify('Import failed: ${_jsonProblem(error)}');
     return;
   } on TypeError catch (error) {
     onNotify('Import failed: unexpected save format ($error).');
@@ -8782,7 +9103,8 @@ class _LevelRing extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (context, v, child) =>
           CustomPaint(painter: _RingPainter(v, _accent), child: child),
-      child: Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -8876,7 +9198,7 @@ class _HubHero extends StatelessWidget {
   final ValueChanged<String> onNotify;
 
   Future<void> _spin(BuildContext context) async {
-    final task = _pickTask(data);
+    final task = _domQueuedTask(data) ?? _pickTask(data);
     if (task == null) {
       onNotify('No eligible tasks are available.');
       return;
@@ -8959,7 +9281,7 @@ class _HubHero extends StatelessWidget {
               children: [
                 Text(
                   _formatTaskCountdown(
-                    data.taskStartedAt!
+                    _taskClockStart(data, DateTime.now())!
                         .add(Duration(minutes: task.durationMinutes))
                         .difference(DateTime.now()),
                   ),
@@ -8980,6 +9302,11 @@ class _HubHero extends StatelessWidget {
                   '+${task.xp} XP · lose up to ${task.penaltyXp} XP on skip or expiry',
                   style: const TextStyle(color: _muted),
                 ),
+                if (data.globalPause)
+                  const Text(
+                    'Tasks are paused, the clock is stopped.',
+                    style: TextStyle(color: _muted),
+                  ),
               ],
             ),
           if (task.description.isNotEmpty) ...[
@@ -9579,7 +9906,7 @@ Future<void> _restoreBackup(
     onNotify('Could not open the file picker: $error');
     return;
   } on FormatException catch (error) {
-    onNotify('Restore failed: ${error.message}');
+    onNotify('Restore failed: ${_jsonProblem(error)}');
     return;
   } on TypeError catch (error) {
     onNotify('Restore failed: the backup is damaged ($error).');
@@ -9625,6 +9952,7 @@ Future<void> _resetAllData(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
+        scrollable: true,
         title: const Text('Reset all data?'),
         content: SizedBox(
           width: 440,
@@ -9940,21 +10268,21 @@ class _ExternalSitesSection extends StatelessWidget {
         children: [
           for (final site in _externalSites)
             _ExternalSiteCard(
-                    site: site,
-                    onOpenHere: _desktopWindow
-                        ? () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => Theme(
-                                data: _buildTheme(_accent),
-                                child: _WebBrowserPage(
-                                  site: site,
-                                  onSave: onSave,
-                                  onNotify: onNotify,
-                                ),
-                              ),
-                            ),
-                          )
-                        : null,
+              site: site,
+              onOpenHere: _desktopWindow
+                  ? () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Theme(
+                          data: _buildTheme(_accent),
+                          child: _WebBrowserPage(
+                            site: site,
+                            onSave: onSave,
+                            onNotify: onNotify,
+                          ),
+                        ),
+                      ),
+                    )
+                  : null,
               onOpenBrowser: () => _openInBrowser(site.url, onNotify),
             ),
         ],
@@ -10342,6 +10670,7 @@ class _TaskLibraryListState extends State<_TaskLibraryList> {
     final ids = {for (final task in visible) task.id};
 
     void setEnabled(bool enabled) {
+      final before = widget.data;
       widget.onSave(
         widget.data.copyWith(
           tasks: [
@@ -10349,6 +10678,12 @@ class _TaskLibraryListState extends State<_TaskLibraryList> {
               ids.contains(task.id) ? task.copyWith(enabled: enabled) : task,
           ],
         ),
+      );
+      _showUndo(
+        '${ids.length} ${ids.length == 1 ? 'task' : 'tasks'} '
+        '${enabled ? 'enabled' : 'disabled'}.',
+        before,
+        widget.onSave,
       );
     }
 
@@ -10915,6 +11250,7 @@ _PeriodStats _statsBetween(LocalAppData data, DateTime from, DateTime to) {
         stats.xp += record.xpAwarded;
       case TaskOutcome.skipped:
         stats.skipped++;
+        stats.xp -= record.penaltyXp;
       case TaskOutcome.expired:
         stats.expired++;
         stats.xp -= record.penaltyXp;
@@ -10931,13 +11267,12 @@ class _TrendsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final thisWeek = _weekStart(
-      now,
-      data,
-    ).add(Duration(hours: data.serviceDayStartHour));
-    final lastWeek = thisWeek.subtract(const Duration(days: 7));
-    final thisMonth = DateTime(now.year, now.month);
-    final lastMonth = DateTime(now.year, now.month - 1);
+    final today = _serviceDayStart(now, data.serviceDayStartHour);
+    final week = _weekStart(now, data);
+    final thisWeek = _dayBegins(data, week);
+    final lastWeek = _dayBegins(data, _addDays(week, -7));
+    final thisMonth = _dayBegins(data, DateTime(today.year, today.month));
+    final lastMonth = _dayBegins(data, DateTime(today.year, today.month - 1));
     final rows = [
       (
         'This week vs last week',
@@ -11159,19 +11494,26 @@ class _HistoryCardState extends State<_HistoryCard> {
                         onPressed: () => _showProof(context, record.proofPath),
                         icon: Icon(Icons.photo_camera_rounded, color: _pink),
                       ),
-                    Text(
-                      record.penaltyXp > 0
-                          ? '−${record.penaltyXp} XP'
-                          : record.reward.isNotEmpty
-                          ? record.reward
-                          : record.xpAwarded > 0
-                          ? '+${record.xpAwarded} XP'
-                          : '—',
-                      style: TextStyle(
-                        color: record.penaltyXp > 0
-                            ? const Color(0xFFFF8FA0)
-                            : _ink,
-                        fontWeight: FontWeight.w700,
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 110),
+                      child: Text(
+                        record.penaltyXp > 0
+                            ? '−${record.penaltyXp} XP'
+                            : record.reward.isNotEmpty
+                            ? record.reward
+                            : record.xpAwarded > 0
+                            ? '+${record.xpAwarded} XP'
+                            : '—',
+                        style: TextStyle(
+                          color: record.penaltyXp > 0
+                              ? const Color(0xFFFF8FA0)
+                              : _ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
                       ),
                     ),
                   ],
@@ -11277,6 +11619,7 @@ Future<void> _showStartSessionDialog(
         }
 
         return AlertDialog(
+          scrollable: true,
           title: const Text('Start a chastity session'),
           content: SizedBox(
             width: 520,
@@ -11466,6 +11809,7 @@ Future<void> _endActiveSession(
         final away = int.tryParse(awayController.text.trim()) ?? 0;
         final xp = _sessionXp(active, now, away < 0 ? 0 : away);
         return AlertDialog(
+          scrollable: true,
           title: const Text('End this session?'),
           content: SizedBox(
             width: 440,
@@ -11613,12 +11957,12 @@ int _trainingStreak(LocalAppData data, DateTime now) {
   };
   var day = _serviceDayStart(now, data.serviceDayStartHour);
   if (!days.contains(_serviceDayKey(day, 0))) {
-    day = day.subtract(const Duration(days: 1));
+    day = _addDays(day, -1);
   }
   var streak = 0;
   while (days.contains(_serviceDayKey(day, 0))) {
     streak++;
-    day = day.subtract(const Duration(days: 1));
+    day = _addDays(day, -1);
   }
   return streak;
 }
@@ -11803,8 +12147,7 @@ class _TrainerPageState extends State<_TrainerPage>
     setState(() => _immersive = value);
     _mediaTimer?.cancel();
     if (!value) return;
-    final items = [...await loadLibrary(_readData().libraryFolders)]
-      ..shuffle();
+    final items = [...await loadLibrary(_readData().libraryFolders)]..shuffle();
     if (!mounted || !_immersive) return;
     setState(() {
       _media = items;
@@ -11853,8 +12196,10 @@ class _TrainerPageState extends State<_TrainerPage>
   double _teaseUntil = 0;
 
   double get _toyProgress =>
-      (_usesCount ? _count / _targetCount : _seconds / _targetSeconds)
-          .clamp(0.0, 1.0);
+      (_usesCount ? _count / _targetCount : _seconds / _targetSeconds).clamp(
+        0.0,
+        1.0,
+      );
 
   double _toyShape() {
     final sinceEvent = DateTime.now().difference(_toyEventAt).inMilliseconds;
@@ -11949,6 +12294,7 @@ class _TrainerPageState extends State<_TrainerPage>
     _ticker?.cancel();
     _mediaTimer?.cancel();
     if (_toys.connected) _toys.stopAll();
+    if (_running) keepScreenOn(false);
     _pulse.dispose();
     _focus.dispose();
     super.dispose();
@@ -11956,6 +12302,7 @@ class _TrainerPageState extends State<_TrainerPage>
 
   void _start() {
     setState(() => _running = true);
+    keepScreenOn(true);
     _focus.requestFocus();
     _ticker?.cancel();
     _startToyDrive();
@@ -11992,6 +12339,7 @@ class _TrainerPageState extends State<_TrainerPage>
     _ticker?.cancel();
     _stopToyDrive();
     if (_toys.connected) _toys.stopAll();
+    keepScreenOn(false);
     setState(() => _running = false);
   }
 
@@ -12422,7 +12770,7 @@ Future<void> _importCourses(
   } on PlatformException catch (error) {
     onNotify('Could not open the file picker: $error');
   } on FormatException catch (error) {
-    onNotify('Import failed: ${error.message}');
+    onNotify('Import failed: ${_jsonProblem(error)}');
   } on TypeError catch (error) {
     onNotify('Import failed: invalid field type ($error).');
   }
@@ -12677,7 +13025,6 @@ class _TrophyArt extends StatelessWidget {
 
 final _intiface = IntifaceHub(_toyHost);
 
-
 /// Power cap (0–1) when device control is on and connected, otherwise 0.
 double _deviceCap() {
   final data = _readData();
@@ -12852,28 +13199,34 @@ class _DeviceSettingsState extends State<_DeviceSettings> {
                 ),
               const SizedBox(height: 8),
               if (_isLovense)
-                LovenseToysPanel(hub: _lovense, store: _AppToyStore(widget.onSave))
+                LovenseToysPanel(
+                  hub: _lovense,
+                  store: _AppToyStore(widget.onSave),
+                )
               else
-                IntifaceMotorsPanel(hub: _intiface, store: _AppToyStore(widget.onSave)),
+                IntifaceMotorsPanel(
+                  hub: _intiface,
+                  store: _AppToyStore(widget.onSave),
+                ),
               if (!_isLovense)
                 for (final toy in hub.toys)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    children: [
-                      Icon(Icons.vibration_rounded, color: _pink, size: 20),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text(toy.name)),
-                      Flexible(
-                        child: Text(
-                          toy.detail,
-                          textAlign: TextAlign.right,
-                          style: const TextStyle(color: _muted, fontSize: 12),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Icon(Icons.vibration_rounded, color: _pink, size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(toy.name)),
+                        Flexible(
+                          child: Text(
+                            toy.detail,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(color: _muted, fontSize: 12),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
               if (hub.connected && hub.toys.isEmpty)
                 Text(
                   _isLovense
@@ -13492,6 +13845,13 @@ class _RemindersSettingsState extends State<_RemindersSettings> {
               OutlinedButton(
                 onPressed: () async {
                   if (_scheduledReminders) {
+                    if (!await _requestNotificationPermission()) {
+                      widget.onNotify(
+                        'Notifications are blocked. Allow them in the '
+                        'system settings.',
+                      );
+                      return;
+                    }
                     await _reminderScheduler.showNow(
                       title: 'sagitt.puppy',
                       body: 'Test reminder. This is how reminders look.',
@@ -13616,7 +13976,13 @@ const _syncSetKeys = {
 
 /// Fields that only make sense together.
 const _syncGroups = [
-  ['assigned_task_id', 'task_started_at', 'next_task_at'],
+  [
+    'assigned_task_id',
+    'task_started_at',
+    'next_task_at',
+    'global_pause',
+    'paused_at',
+  ],
   ['time_tracker_started_at', 'time_tracker_last_claim_at'],
 ];
 
@@ -13675,8 +14041,8 @@ Map<String, Object?> _domStatus() {
   final data = _readData();
   final now = DateTime.now();
   final today = _serviceDayStart(now, data.serviceDayStartHour);
-  final counted = data.counterServiceDay ==
-      _serviceDayKey(now, data.serviceDayStartHour);
+  final counted =
+      data.counterServiceDay == _serviceDayKey(now, data.serviceDayStartHour);
   final assigned = data.tasks
       .where((task) => task.id == data.assignedTaskId)
       .firstOrNull;
@@ -13685,9 +14051,9 @@ Map<String, Object?> _domStatus() {
   final lock = session?.lock;
   if (lock == null) _domInbox?.sessionEnded();
   final breakStartedAt = lock?.hygieneStartedAt;
-  final onBreak = breakStartedAt != null &&
-      now.difference(breakStartedAt).inMinutes <
-          KeyholderLock.hygieneMinutes;
+  final onBreak =
+      breakStartedAt != null &&
+      now.difference(breakStartedAt).inMinutes < KeyholderLock.hygieneMinutes;
   final toys = _toys;
   final activity = [
     if (session != null)
@@ -13743,7 +14109,12 @@ Map<String, Object?> _domStatus() {
             hiddenFromSub: lock?.hideTimer ?? false,
             events: [
               for (final event in lock?.events ?? const <LockEvent>[])
-                dom.LockEvent(event.at, event.minutes, event.reason),
+                dom.LockEvent(
+                  event.at,
+                  event.minutes,
+                  event.reason,
+                  byDom: _byDom.hasMatch(event.reason),
+                ),
             ],
             onBreak: onBreak,
             releaseRequested: _domInbox?.releaseRequested ?? false,
@@ -13816,6 +14187,9 @@ TaskItem? _domQueuedTask(LocalAppData data) {
   );
   return data.tasks.where((task) => task.id == id).firstOrNull;
 }
+
+/// Lock events the Dom caused, by how [DomInbox] and [_DomActions] word them.
+final _byDom = RegExp(r'\byour Dom\b|^Rule: ', caseSensitive: false);
 
 class _DomActions implements dom.DomSubActions {
   void _store(LocalAppData data) {
@@ -13943,7 +14317,9 @@ class _DomActions implements dom.DomSubActions {
     final data = _readData();
     final active = data.activeSession;
     final lock = active?.lock;
-    if (active == null || lock == null) return 'No keyholder session is running.';
+    if (active == null || lock == null) {
+      return 'No keyholder session is running.';
+    }
     final end = DateTime.now();
     final xp = _sessionXp(active, end, 0);
     final closed = lock.copyWith(
@@ -14146,8 +14522,7 @@ Future<List<int>?> _domProof(String proofId) async {
   final record = _readData().history
       .where(
         (r) =>
-            r.proofPath.isNotEmpty &&
-            r.recordedAt.toIso8601String() == proofId,
+            r.proofPath.isNotEmpty && r.recordedAt.toIso8601String() == proofId,
       )
       .firstOrNull;
   if (record == null) return null;
@@ -14258,9 +14633,8 @@ class _DomInboxSlot extends StatelessWidget {
             context,
             path,
             settings: _librarySettings(_readData()),
-            onSave: (library) => _domSave?.call(
-              _withLibrarySettings(_readData(), library),
-            ),
+            onSave: (library) =>
+                _domSave?.call(_withLibrarySettings(_readData(), library)),
           ),
           queuedTitles: [
             for (final task in inbox.queuedTasks(_DomActions().catalog()))
@@ -14756,10 +15130,11 @@ Future<void> _migrateWindowsData() async {
     ]) {
       final source = Directory(old);
       if (!await source.exists()) continue;
-      await _copyFolder(source, target, skip: const {
-        'video_thumbs',
-        'library_thumbs',
-      });
+      await _copyFolder(
+        source,
+        target,
+        skip: const {'video_thumbs', 'library_thumbs'},
+      );
       return;
     }
   } catch (_) {
@@ -14788,6 +15163,8 @@ Future<void> _copyFolder(
 // ---- Automatic backups ------------------------------------------------------
 
 const _autoBackupKeep = 7;
+const _beforeRestoreKeep = 3;
+const _beforeRestorePrefix = 'good_boy_before_restore_';
 String? _lastAutoBackupDay;
 
 String _dayStamp(DateTime t) =>
@@ -14807,7 +15184,8 @@ Future<Directory?> _backupDirectory() async {
 
 /// Writes today's backup once a day and keeps the newest seven.
 Future<void> _autoBackup(LocalAppData data) async {
-  if (!data.autoBackups) return;
+  // Nothing worth keeping before the first setup.
+  if (!data.autoBackups || (!data.onboarded && data.tasks.isEmpty)) return;
   final today = _dayStamp(DateTime.now());
   if (_lastAutoBackupDay == today) return;
   final dir = await _backupDirectory();
@@ -14828,7 +15206,11 @@ Future<void> _autoBackup(LocalAppData data) async {
     }
     _lastAutoBackupDay = today;
     final backups = await _listBackups();
-    for (final old in backups.skip(_autoBackupKeep)) {
+    bool manual(File file) => file.path.contains(_beforeRestorePrefix);
+    for (final old in [
+      ...backups.where((file) => !manual(file)).skip(_autoBackupKeep),
+      ...backups.where(manual).skip(_beforeRestoreKeep),
+    ]) {
       await old.delete();
     }
   } catch (_) {
@@ -14836,17 +15218,33 @@ Future<void> _autoBackup(LocalAppData data) async {
   }
 }
 
-/// Automatic backups, newest first.
+/// The day of an automatic backup, or the time of one made by a restore.
+String _backupLabel(File file) {
+  final name = file.path
+      .split(Platform.pathSeparator)
+      .last
+      .replaceAll('.json', '');
+  if (!name.startsWith(_beforeRestorePrefix)) {
+    return name.replaceAll('good_boy_auto_', '');
+  }
+  final at = int.tryParse(name.substring(_beforeRestorePrefix.length)) ?? 0;
+  return 'Before restore · '
+      '${_formatDate(DateTime.fromMillisecondsSinceEpoch(at))}';
+}
+
+/// Automatic backups and the states kept by a restore, newest first.
 Future<List<File>> _listBackups() async {
   final dir = await _backupDirectory();
   if (dir == null) return const [];
+  String when(File file) => _backupLabel(file).split(' · ').last;
   final files = [
     for (final entity in dir.listSync())
       if (entity is File &&
-          entity.path.contains('good_boy_auto_') &&
+          (entity.path.contains('good_boy_auto_') ||
+              entity.path.contains(_beforeRestorePrefix)) &&
           entity.path.endsWith('.json'))
         entity,
-  ]..sort((a, b) => b.path.compareTo(a.path));
+  ]..sort((a, b) => when(b).compareTo(when(a)));
   return files;
 }
 
@@ -14896,10 +15294,11 @@ Future<void> _restoreBackupFile(
   if (confirmed != true) return;
   // Keep the current state as an extra backup before replacing it.
   final dir = await _backupDirectory();
+  var kept = false;
   if (dir != null) {
     try {
       await File(
-        '${dir.path}${Platform.pathSeparator}good_boy_before_restore_'
+        '${dir.path}${Platform.pathSeparator}$_beforeRestorePrefix'
         '${DateTime.now().millisecondsSinceEpoch}.json',
       ).writeAsString(
         jsonEncode({
@@ -14909,7 +15308,12 @@ Future<void> _restoreBackupFile(
           'data': _readData().toJson(),
         }),
       );
+      kept = true;
     } catch (_) {}
+  }
+  if (!kept) {
+    onNotify('Not restored: the current state could not be kept.');
+    return;
   }
   _sync.forgetBases();
   onSave(restored.copyWith(onboarded: true));
@@ -14974,21 +15378,20 @@ class _AutoBackupListState extends State<_AutoBackupList> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                file.path
-                    .split(Platform.pathSeparator)
-                    .last
-                    .replaceAll('good_boy_auto_', '')
-                    .replaceAll('.json', ''),
+                _backupLabel(file),
                 style: const TextStyle(fontFamily: _mono),
               ),
             ),
             TextButton(
-              onPressed: () => _restoreBackupFile(
-                context,
-                file,
-                widget.onSave,
-                widget.onNotify,
-              ),
+              onPressed: () async {
+                await _restoreBackupFile(
+                  context,
+                  file,
+                  widget.onSave,
+                  widget.onNotify,
+                );
+                await _refresh();
+              },
               child: const Text('Restore'),
             ),
           ],
@@ -15308,6 +15711,7 @@ Future<String?> _askNewPin(BuildContext context) async {
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialog) => AlertDialog(
+        scrollable: true,
         title: const Text('Set a PIN'),
         content: SizedBox(
           width: 360,
@@ -15361,8 +15765,6 @@ Future<String?> _askNewPin(BuildContext context) async {
       ),
     ),
   );
-  first.dispose();
-  second.dispose();
   return pin;
 }
 
@@ -15742,6 +16144,75 @@ Future<void> _updateStarterPacks(
   onNotify('${result.changed} starter item(s) updated.');
 }
 
+/// Adds the starter tasks, phrases and rewards that are missing, e.g. when
+/// they were left out in the welcome dialog or everything was reset.
+Future<void> _addStarterContent(
+  BuildContext context,
+  ValueChanged<LocalAppData> onSave,
+  ValueChanged<String> onNotify,
+) async {
+  final allTasks = await _starterTasks();
+  final allPhrases = await _starterPhrases();
+  final allRewards = await _starterRewards();
+  String rewardKey(RewardItem item) => '${item.kind}|${_packKey(item.title)}';
+  LocalAppData added(LocalAppData data) {
+    final tasks = {for (final t in data.tasks) _packKey(t.title)};
+    final phrases = {for (final p in data.phrases) _packKey(p.text)};
+    final rewards = {for (final r in data.rewardItems) rewardKey(r)};
+    return data.copyWith(
+      tasks: [
+        ...data.tasks,
+        for (final t in allTasks)
+          if (!tasks.contains(_packKey(t.title))) t,
+      ],
+      phrases: [
+        ...data.phrases,
+        for (final p in allPhrases)
+          if (!phrases.contains(_packKey(p.text))) p,
+      ],
+      rewardItems: [
+        ...data.rewardItems,
+        for (final r in allRewards)
+          if (!rewards.contains(rewardKey(r))) r,
+      ],
+    );
+  }
+
+  final before = _readData();
+  final after = added(before);
+  final tasks = after.tasks.length - before.tasks.length;
+  final phrases = after.phrases.length - before.phrases.length;
+  final rewards = after.rewardItems.length - before.rewardItems.length;
+  if (tasks + phrases + rewards == 0) {
+    onNotify('You already have all the starter content.');
+    return;
+  }
+  if (!context.mounted) return;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Add starter content?'),
+      content: Text(
+        'Missing here: tasks $tasks, phrases $phrases, rewards and '
+        'punishments $rewards. What you have stays as it is.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Add it'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return;
+  onSave(added(_readData()));
+  onNotify('Starter content added.');
+}
+
 class _WelcomeWizard extends StatefulWidget {
   const _WelcomeWizard({required this.onSave});
 
@@ -15936,9 +16407,7 @@ class _WelcomeWizardState extends State<_WelcomeWizard> {
                         contentPadding: EdgeInsets.zero,
                         value: _rewards,
                         onChanged: (v) => setLocal(() => _rewards = v ?? false),
-                        title: const Text(
-                          'Rewards & punishments (25 + 21)',
-                        ),
+                        title: const Text('Rewards & punishments (25 + 21)'),
                         subtitle: const Text(
                           'Orgasms and treats; spanking, dildo chair, denial. '
                           'Drawn by hand or after tasks.',
@@ -16062,7 +16531,7 @@ String _scheduleLabel(TaskItem task) {
 /// Text for a disabled Complete button while a timer proof runs.
 String? _proofWait(LocalAppData data, TaskItem task) {
   if (task.proof != 'timer' || task.proofMinutes <= 0) return null;
-  final started = data.taskStartedAt;
+  final started = _taskClockStart(data, DateTime.now());
   if (started == null) return null;
   final left = started
       .add(Duration(minutes: task.proofMinutes))
@@ -16237,6 +16706,7 @@ class _TaskExtrasEditorState extends State<_TaskExtrasEditor> {
           ),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: e.proof,
           decoration: const InputDecoration(labelText: 'Proof of completion'),
           items: const [
@@ -16251,6 +16721,7 @@ class _TaskExtrasEditorState extends State<_TaskExtrasEditor> {
         ),
         if (e.proof == 'timer')
           DropdownButtonFormField<int>(
+            isExpanded: true,
             initialValue:
                 const [1, 2, 5, 10, 15, 20, 30, 45, 60].contains(e.proofMinutes)
                 ? e.proofMinutes
@@ -16280,6 +16751,7 @@ class _TaskExtrasEditorState extends State<_TaskExtrasEditor> {
           onChanged: (value) => setState(() => e.nextTaskId = value ?? ''),
         ),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: e.toyPattern,
           decoration: const InputDecoration(
             labelText: 'Toy pattern while doing it',
@@ -16293,6 +16765,7 @@ class _TaskExtrasEditorState extends State<_TaskExtrasEditor> {
         ),
         if (e.toyPattern.isNotEmpty)
           DropdownButtonFormField<int>(
+            isExpanded: true,
             initialValue: const [1, 5, 10, 20, 0].contains(e.toyMinutes)
                 ? e.toyMinutes
                 : 5,
@@ -16636,12 +17109,25 @@ class _KeyholderPanelState extends State<_KeyholderPanel> {
             children: [
               Icon(Icons.key_rounded, color: _pink),
               const SizedBox(width: 8),
-              const Text(
-                'Keyholder lock',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Text(
+                      'Keyholder lock',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
+                    ),
+                    if (lock.pinHash.isNotEmpty)
+                      const _Tag(label: 'Keyholder PIN'),
+                  ],
+                ),
               ),
-              const Spacer(),
-              if (lock.pinHash.isNotEmpty) const _Tag(label: 'Keyholder PIN'),
             ],
           ),
           const SizedBox(height: 10),
@@ -16750,51 +17236,55 @@ class _WheelDialogState extends State<_WheelDialog>
     final slice = 2 * math.pi / _wheel.length;
     // Land with the chosen slice under the pointer at the top.
     final target = 6 * 2 * math.pi - (_result + .5) * slice;
-    return AlertDialog(
-      title: const Text('Wheel of fortune'),
-      content: SizedBox(
-        width: 300,
-        height: 340,
-        child: Column(
-          children: [
-            Icon(Icons.arrow_drop_down_rounded, color: _pink, size: 40),
-            Expanded(
-              child: AnimatedBuilder(
-                animation: _angle,
-                builder: (context, _) => Transform.rotate(
-                  angle: target * _angle.value,
-                  child: CustomPaint(
-                    size: const Size.square(260),
-                    painter: _WheelPainter(_accent),
+    return PopScope(
+      // Going back would throw an unlucky result away.
+      canPop: false,
+      child: AlertDialog(
+        title: const Text('Wheel of fortune'),
+        content: SizedBox(
+          width: 300,
+          height: 340,
+          child: Column(
+            children: [
+              Icon(Icons.arrow_drop_down_rounded, color: _pink, size: 40),
+              Expanded(
+                child: AnimatedBuilder(
+                  animation: _angle,
+                  builder: (context, _) => Transform.rotate(
+                    angle: target * _angle.value,
+                    child: CustomPaint(
+                      size: const Size.square(260),
+                      painter: _WheelPainter(_accent),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            AnimatedBuilder(
-              animation: _spin,
-              builder: (context, _) => Text(
-                _spin.isCompleted ? _wheel[_result].label : 'Spinning…',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
+              const SizedBox(height: 8),
+              AnimatedBuilder(
+                animation: _spin,
+                builder: (context, _) => Text(
+                  _spin.isCompleted ? _wheel[_result].label : 'Spinning…',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        AnimatedBuilder(
-          animation: _spin,
-          builder: (context, _) => FilledButton(
-            onPressed: _spin.isCompleted
-                ? () => Navigator.pop(context, _wheel[_result])
-                : null,
-            child: const Text('Accept'),
+            ],
           ),
         ),
-      ],
+        actions: [
+          AnimatedBuilder(
+            animation: _spin,
+            builder: (context, _) => FilledButton(
+              onPressed: _spin.isCompleted
+                  ? () => Navigator.pop(context, _wheel[_result])
+                  : null,
+              child: const Text('Accept'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -16926,6 +17416,7 @@ class _LockSetupEditorState extends State<_LockSetupEditor> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<int>(
+                  isExpanded: true,
                   initialValue: s.minHours,
                   decoration: const InputDecoration(labelText: 'At least'),
                   items: [
@@ -16938,6 +17429,7 @@ class _LockSetupEditorState extends State<_LockSetupEditor> {
               const SizedBox(width: 10),
               Expanded(
                 child: DropdownButtonFormField<int>(
+                  isExpanded: true,
                   initialValue: s.maxHours,
                   decoration: const InputDecoration(labelText: 'At most'),
                   items: [
@@ -16950,6 +17442,7 @@ class _LockSetupEditorState extends State<_LockSetupEditor> {
             ],
           ),
           DropdownButtonFormField<int>(
+            isExpanded: true,
             initialValue: s.penaltyMinutes,
             decoration: const InputDecoration(
               labelText: 'Penalty per skipped or expired task',
@@ -17018,6 +17511,7 @@ Future<void> _endKeyholderSession(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialog) => AlertDialog(
+        scrollable: true,
         title: Text(early ? 'Still locked' : 'Unlock, good boy'),
         content: SizedBox(
           width: 420,
@@ -17091,7 +17585,6 @@ Future<void> _endKeyholderSession(
       ),
     ),
   );
-  pin.dispose();
   if (choice == null) return;
   final current = _readData();
   final active = current.activeSession;
@@ -17139,6 +17632,7 @@ Future<void> _endKeyholderSession(
 Future<void> _showReleaseAftercare(BuildContext context) => showDialog<void>(
   context: context,
   builder: (dialogContext) => AlertDialog(
+    scrollable: true,
     title: const Text('Cage off. Now aftercare, puppy.'),
     content: const SizedBox(
       width: 420,
@@ -17283,8 +17777,7 @@ class _MantraPageState extends State<_MantraPage> {
   int _mistakes = 0;
   bool _speakAloud = false;
   bool _wrongFlash = false;
-  late bool _toyPulse =
-      _savedTrainerToyLink('mantra') == _TrainerToyLink.pulse;
+  late bool _toyPulse = _savedTrainerToyLink('mantra') == _TrainerToyLink.pulse;
   DateTime? _started;
   int? _resultXp;
 
@@ -17879,13 +18372,15 @@ int _lockedMinutesBetween(LocalAppData data, DateTime start, DateTime end) {
 
 /// Today's three and this week's two challenges, picked by date.
 List<_Challenge> _challenges(LocalAppData data, DateTime now) {
-  final dayStart = _serviceDayStart(now, data.serviceDayStartHour);
-  final dayEnd = dayStart.add(const Duration(days: 1));
-  final weekStart = _weekStart(now, data);
-  final weekEnd = weekStart.add(const Duration(days: 7));
-  final day = _dayStamp(dayStart);
-  final week = _dayStamp(weekStart);
-  final rnd = Random(dayStart.millisecondsSinceEpoch ~/ 86400000);
+  final today = _serviceDayStart(now, data.serviceDayStartHour);
+  final dayStart = _dayBegins(data, today);
+  final dayEnd = _dayBegins(data, _addDays(today, 1));
+  final thisWeek = _weekStart(now, data);
+  final weekStart = _dayBegins(data, thisWeek);
+  final weekEnd = _dayBegins(data, _addDays(thisWeek, 7));
+  final day = _dayStamp(today);
+  final week = _dayStamp(thisWeek);
+  final rnd = Random(today.millisecondsSinceEpoch ~/ 86400000);
   final tasksGoal = 2 + rnd.nextInt(3);
   final daily = <_Challenge>[
     _Challenge(
@@ -17936,7 +18431,7 @@ List<_Challenge> _challenges(LocalAppData data, DateTime now) {
       weekly: false,
     ),
   ]..shuffle(rnd);
-  final weekRnd = Random(weekStart.millisecondsSinceEpoch ~/ 86400000);
+  final weekRnd = Random(thisWeek.millisecondsSinceEpoch ~/ 86400000);
   final weekTasks = 10 + 5 * weekRnd.nextInt(3);
   final weekly = <_Challenge>[
     _Challenge(
@@ -18092,56 +18587,68 @@ class _ShopView extends StatelessWidget {
   Future<void> _edit(BuildContext context, [ShopItem? existing]) async {
     final name = TextEditingController(text: existing?.name ?? '');
     final cost = TextEditingController(text: '${existing?.cost ?? 100}');
+    String? nameError, costError;
     final result = await showDialog<ShopItem>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(existing == null ? 'New reward' : 'Edit reward'),
-        content: SizedBox(
-          width: 380,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: name,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'Reward (e.g. 30 min of gaming, unlock early)',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          scrollable: true,
+          title: Text(existing == null ? 'New reward' : 'Edit reward'),
+          content: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: name,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    errorText: nameError,
+                    labelText: 'Reward (e.g. 30 min of gaming, unlock early)',
+                  ),
                 ),
-              ),
-              TextField(
-                controller: cost,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(labelText: 'Price in coins'),
-              ),
-            ],
+                TextField(
+                  controller: cost,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    errorText: costError,
+                    labelText: 'Price in coins',
+                  ),
+                ),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final price = int.tryParse(cost.text) ?? 0;
+                setDialogState(() {
+                  nameError = name.text.trim().isEmpty
+                      ? 'Give it a name.'
+                      : null;
+                  costError = price <= 0 ? 'Give it a price.' : null;
+                });
+                if (nameError != null || costError != null) return;
+                Navigator.pop(
+                  dialogContext,
+                  ShopItem(
+                    id: existing?.id ?? _newId(),
+                    name: name.text.trim(),
+                    cost: price,
+                  ),
+                );
+              },
+              child: const Text('Save'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final price = int.tryParse(cost.text) ?? 0;
-              if (name.text.trim().isEmpty || price <= 0) return;
-              Navigator.pop(
-                dialogContext,
-                ShopItem(
-                  id: existing?.id ?? _newId(),
-                  name: name.text.trim(),
-                  cost: price,
-                ),
-              );
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
-    name.dispose();
-    cost.dispose();
     if (result == null) return;
     final current = _readData();
     onSave(
@@ -18314,8 +18821,8 @@ bool _dayFrozen(LocalAppData data, DateTime day) =>
 LocalAppData? _autoStreakFreeze(LocalAppData data, DateTime now) {
   if (data.streakFreezes <= 0) return null;
   final today = _serviceDayStart(now, data.serviceDayStartHour);
-  final yesterday = today.subtract(const Duration(days: 1));
-  final before = yesterday.subtract(const Duration(days: 1));
+  final yesterday = _addDays(today, -1);
+  final before = _addDays(today, -2);
   if (_completedOnServiceDay(data, yesterday) >= data.dailyGoal ||
       _dayFrozen(data, yesterday)) {
     return null;
@@ -18336,8 +18843,10 @@ LocalAppData? _autoStreakFreeze(LocalAppData data, DateTime now) {
 
 Iterable<DateTime> _activityDays(LocalAppData data) => [
   for (final r in data.history)
-    if (r.outcome == TaskOutcome.completed) r.recordedAt,
-  for (final r in data.trainingRuns) r.at,
+    if (r.outcome == TaskOutcome.completed)
+      _serviceDayStart(r.recordedAt, data.serviceDayStartHour),
+  for (final r in data.trainingRuns)
+    _serviceDayStart(r.at, data.serviceDayStartHour),
 ];
 
 // ---------------------------------------------------------------------------
@@ -18350,7 +18859,7 @@ Iterable<DateTime> _activityDays(LocalAppData data) => [
 
 String? _lastWidgetPayload;
 
-/// Pushes the current task and today's numbers to the Android widget.
+/// Pushes the current task and today's numbers to the Android widgets.
 Future<void> _updateHomeWidget(LocalAppData data) async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
   final private = data.neutralMode || data.lockPinHash.isNotEmpty;
@@ -18370,14 +18879,34 @@ Future<void> _updateHomeWidget(LocalAppData data) async {
       ? ''
       : '$today/${data.dailyGoal} today · '
             '${_currentStreakDays(data, now)}-day streak · ${data.coins} coins';
-  final payload = '$title|$taskText|$stats';
+  // The next days too: a widget changes with the day without the app.
+  final day = _serviceDayStart(now, data.serviceDayStartHour);
+  final starts = [
+    for (var i = 0; i < 3; i++)
+      DateTime(day.year, day.month, day.day + i, data.serviceDayStartHour),
+  ];
+  final state = homeWidgetState(
+    buildWidgetSnapshot(data, now, 0),
+    private: private,
+    streaks: [
+      for (final start in starts) (start, _currentStreakDays(data, start)),
+    ],
+  );
+  final payload = '$title|$taskText|$stats|$state';
   if (payload == _lastWidgetPayload) return;
   _lastWidgetPayload = payload;
   try {
     await HomeWidget.saveWidgetData<String>('title', title);
     await HomeWidget.saveWidgetData<String>('task', taskText);
     await HomeWidget.saveWidgetData<String>('stats', stats);
-    await HomeWidget.updateWidget(androidName: 'GoodBoyWidgetProvider');
+    await HomeWidget.saveWidgetData<String>(homeWidgetStateKey, state);
+    // Full names: the classes are not in the package of the application id.
+    for (final name in [
+      'com.example.boy_trainer.GoodBoyWidgetProvider',
+      ...homeWidgetClasses,
+    ]) {
+      await HomeWidget.updateWidget(qualifiedAndroidName: name);
+    }
   } catch (_) {
     // No widget placed, or the launcher refused: nothing to do.
   }
@@ -18463,7 +18992,7 @@ class _MiniPanelState extends State<_MiniPanel> {
   Widget build(BuildContext context) {
     final data = _readData();
     final task = _assignedTask(data);
-    final started = data.taskStartedAt;
+    final started = _taskClockStart(data, DateTime.now());
     final left = task != null && started != null
         ? started
               .add(Duration(minutes: task.durationMinutes))
@@ -18657,20 +19186,20 @@ class _CourseGrid extends StatelessWidget {
     children: [
       for (final course in courses)
         _CourseTile(
-                course: course,
-                onOpen: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => Theme(
-                      data: _buildTheme(_accent),
-                      child: _CoursePage(
-                        courseId: course.id,
-                        onSave: onSave,
-                        onNotify: onNotify,
-                      ),
-                    ),
-                  ),
+          course: course,
+          onOpen: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => Theme(
+                data: _buildTheme(_accent),
+                child: _CoursePage(
+                  courseId: course.id,
+                  onSave: onSave,
+                  onNotify: onNotify,
                 ),
               ),
+            ),
+          ),
+        ),
     ],
   );
 }
@@ -18729,49 +19258,49 @@ class _CourseTile extends StatelessWidget {
               ),
               Expanded(
                 child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      course.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        height: 1.25,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Expanded(
-                      child: Text(
-                        course.description,
-                        maxLines: 3,
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        course.title,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: _muted, height: 1.4),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          height: 1.25,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (total > 0) ...[
-                      _SegBar(value: done / total),
                       const SizedBox(height: 6),
-                    ],
-                    Text(
-                      total == 0
-                          ? 'No modules yet'
-                          : done == total
-                          ? 'Completed · $total modules'
-                          : '$done / $total modules done',
-                      style: TextStyle(
-                        color: done == total && total > 0 ? _pink : _muted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          course.description,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: _muted, height: 1.4),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      if (total > 0) ...[
+                        _SegBar(value: done / total),
+                        const SizedBox(height: 6),
+                      ],
+                      Text(
+                        total == 0
+                            ? 'No modules yet'
+                            : done == total
+                            ? 'Completed · $total modules'
+                            : '$done / $total modules done',
+                        style: TextStyle(
+                          color: done == total && total > 0 ? _pink : _muted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               ),
             ],
           ),

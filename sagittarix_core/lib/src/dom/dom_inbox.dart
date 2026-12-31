@@ -140,6 +140,10 @@ class DomInbox extends ChangeNotifier {
   int? _lastDone;
   int? _lastGoal;
   final log = <HistoryEntry>[];
+
+  /// When the sub last used a safeword or stop: orders given before it are
+  /// refused, however late they arrive.
+  DateTime? _stoppedAt;
   final _handled = <String, DomCommandResult>{};
   final _addedByDay = <String, int>{};
   bool releaseRequested = false;
@@ -207,6 +211,7 @@ class DomInbox extends ChangeNotifier {
         };
       }
       _lastDone = (json['last_done'] as num?)?.toInt();
+      _stoppedAt = DateTime.tryParse('${json['stopped_at']}');
       _lastGoal = (json['last_goal'] as num?)?.toInt();
       for (final e in (json['begging'] as Map? ?? const {}).entries) {
         final beg = SubBeg.byName(e.key);
@@ -275,6 +280,7 @@ class DomInbox extends ChangeNotifier {
               'rule_seen': _ruleSeen,
               'last_counters': _lastCounters,
               'last_done': _lastDone,
+              'stopped_at': _stoppedAt?.toIso8601String(),
               'last_goal': _lastGoal,
               'release_requested': releaseRequested,
               'begging': {
@@ -347,7 +353,13 @@ class DomInbox extends ChangeNotifier {
   /// The sub's history with the Dom's actions mixed in, newest first.
   List<HistoryEntry> mergedRecent(List<HistoryEntry> own, {int take = 15}) {
     final all = [...log, ...own]..sort((a, b) => b.at.compareTo(a.at));
-    return all.take(take).toList();
+    final recent = all.take(take).toList();
+    // The last safeword or stop is never pushed out of the Dom's sight.
+    final safety = all
+        .where((e) => e.kind == HistoryKind.safety)
+        .firstOrNull;
+    if (safety != null && !recent.contains(safety)) recent.last = safety;
+    return recent;
   }
 
   // ---- The sub's side
@@ -392,6 +404,7 @@ class DomInbox extends ChangeNotifier {
   /// With [callOff] (safeword, emergency release) the Dom's planned orders
   /// are dropped too: nothing the Dom set up earlier starts after it.
   void safetyAlert(String what, {bool callOff = false}) {
+    _stoppedAt = _clock();
     _note(what, kind: HistoryKind.safety);
     if (callOff && scheduled.isNotEmpty) {
       scheduled.clear();
@@ -433,6 +446,29 @@ class DomInbox extends ChangeNotifier {
     if (i < 0 || !tranceOrders[i].owed) return;
     if (completed) tranceOrders[i] = tranceOrders[i].done(_clock());
     _note(summary, kind: completed ? HistoryKind.done : HistoryKind.skipped);
+    _save();
+    notifyListeners();
+  }
+
+  /// The last Dom was unpaired: their orders end with them, and a later Dom
+  /// does not inherit them. The log stays.
+  void domGone() {
+    queue.clear();
+    rules.clear();
+    scheduled.clear();
+    checkInHours = 0;
+    lastCheckIn = null;
+    _checkInMissed = false;
+    photos.removeWhere((p) => p.owed);
+    watchOrders.removeWhere((w) => w.owed);
+    tranceOrders.removeWhere((t) => t.owed);
+    suggestions.removeWhere((s) => s.state == SuggestionState.waiting);
+    begging.clear();
+    releaseRequested = false;
+    _ruleSeen.clear();
+    _lastCounters = null;
+    _lastDone = null;
+    _lastGoal = null;
     _save();
     notifyListeners();
   }
@@ -497,13 +533,18 @@ class DomInbox extends ChangeNotifier {
   // ---- Orders from the Dom
 
   /// Runs one order. A resent order (same id) is answered from memory and
-  /// does not run twice.
-  DomCommandResult run(DomCommand command) {
+  /// does not run twice. [waited] is how long ago the Dom gave it, by the
+  /// Dom's own clock.
+  DomCommandResult run(DomCommand command, {Duration waited = Duration.zero}) {
     // Live toy levels come many times a second: run, never store.
     if (command.type == DomCommandType.toyLevel) return _run(command);
     final known = _handled[command.id];
     if (known != null) return known;
-    final result = _run(command);
+    final result = _tooLate(command, waited)
+        ? const DomCommandResult.refused(
+            'Given before the last safeword or STOP.',
+          )
+        : _run(command);
     _handled[command.id] = result;
     _note(
       result.ok
@@ -514,6 +555,18 @@ class DomInbox extends ChangeNotifier {
     notifyListeners();
     if (result.ok) actions?.tellSub(result.message);
     return result;
+  }
+
+  bool _tooLate(DomCommand command, Duration waited) {
+    final stopped = _stoppedAt;
+    if (stopped == null ||
+        command.type == DomCommandType.toyStop ||
+        command.type == DomCommandType.message ||
+        (command.type == DomCommandType.answerRelease &&
+            command.args['approve'] == true)) {
+      return false;
+    }
+    return !_clock().subtract(waited).isAfter(stopped);
   }
 
   /// Checks the Dom's standing rules against the sub's current status and

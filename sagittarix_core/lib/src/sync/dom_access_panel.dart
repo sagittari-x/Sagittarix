@@ -161,6 +161,7 @@ class _DomAccessPanelState extends State<DomAccessPanel> {
   }
 
   Future<void> _giveControl() async {
+    final wasOn = _sync.domAccess;
     final code = await _sync.startDomPairing();
     final addresses = await _addresses();
     if (!mounted) return;
@@ -219,6 +220,8 @@ class _DomAccessPanelState extends State<DomAccessPanel> {
     );
     done = true;
     if (_sync.pairingCode == code) _sync.cancelPairing();
+    // Cancelled: access goes back to how it was, nothing stays open.
+    if (!wasOn && _sync.pairedDoms.isEmpty) await _sync.setDomAccess(false);
   }
 
   Future<void> _takeBack(PairedDevice dom) async {

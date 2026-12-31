@@ -371,6 +371,7 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
             search();
           }
           return AlertDialog(
+            scrollable: true,
             title: const Text('Connect to your computer'),
             content: SizedBox(
               width: 420,
@@ -478,8 +479,6 @@ class _SyncSettingsPanelState extends State<SyncSettingsPanel> {
         },
       ),
     );
-    address.dispose();
-    code.dispose();
     if (remote == null || !context.mounted) return;
     final hasData = widget.hasLocalData();
     var mode = FirstSync.takeRemote;

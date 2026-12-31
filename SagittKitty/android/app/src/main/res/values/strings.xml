@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_description">Your current task and today\'s progress.</string>
+
+    <!-- Kitty's own lines for the Permission widget of sagittarix_core. -->
+    <string-array name="sagitt_widget_no">
+        <item>Hands off that clit.</item>
+        <item>You stay needy.</item>
+        <item>Ache for me instead.</item>
+        <item>Not tonight, slut.</item>
+    </string-array>
+    <string-array name="sagitt_widget_ruin">
+        <item>Hands off the second it starts.</item>
+        <item>Let it pulse untouched.</item>
+        <item>You get the throb, not the fun.</item>
+    </string-array>
 </resources>

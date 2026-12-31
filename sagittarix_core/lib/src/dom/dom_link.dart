@@ -138,7 +138,7 @@ class DomLink {
             );
           } catch (_) {}
         }
-      });
+      }, onError: (Object _) {}); // no network: nobody is found
       final rounds = 3;
       for (var i = 0; i < rounds; i++) {
         for (final kind in subHubKinds) {

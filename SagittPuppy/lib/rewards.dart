@@ -182,7 +182,11 @@ Future<List<RewardItem>> _starterRewards() async {
 
 /// Weighted random pick among enabled items of [kind] within the cap.
 /// [minIntensity] prefers bigger items (falls back to any when none fit).
-RewardItem? _pickReward(LocalAppData data, String kind, {int minIntensity = 1}) {
+RewardItem? _pickReward(
+  LocalAppData data,
+  String kind, {
+  int minIntensity = 1,
+}) {
   final cap = kind == _rewardKind
       ? data.rewardMaxIntensity
       : data.punishMaxIntensity;
@@ -201,7 +205,8 @@ RewardItem? _pickReward(LocalAppData data, String kind, {int minIntensity = 1}) 
   ];
   final pool = strong.isNotEmpty ? strong : allowed;
   if (pool.isEmpty) return null;
-  var roll = Random().nextDouble() * pool.fold<double>(0, (t, i) => t + i.weight);
+  var roll =
+      Random().nextDouble() * pool.fold<double>(0, (t, i) => t + i.weight);
   for (final item in pool) {
     roll -= item.weight;
     if (roll < 0) return item;
@@ -312,16 +317,18 @@ Future<void> _autoDrawAfterTask(
 /// to mark as checked, or null when it was already checked.
 ({String day, bool punish})? _missedDayCheck(LocalAppData data, DateTime now) {
   final today = _serviceDayStart(now, data.serviceDayStartHour);
-  final yesterday = today.subtract(const Duration(days: 1));
-  final key = _serviceDayKey(yesterday, data.serviceDayStartHour);
+  final yesterday = _addDays(today, -1);
+  final key = _dayStamp(yesterday);
   if (data.goalCheckedDay == key) return null;
   // Only days after the first recorded task count (no punishment on day one).
-  final started = data.history.isNotEmpty &&
+  final started =
+      data.history.isNotEmpty &&
       data.history
           .map((r) => _serviceDayStart(r.recordedAt, data.serviceDayStartHour))
           .reduce((a, b) => a.isBefore(b) ? a : b)
           .isBefore(today);
-  final punish = data.punishMissedDay &&
+  final punish =
+      data.punishMissedDay &&
       data.dailyGoal > 0 &&
       started &&
       !data.globalPause &&
@@ -683,12 +690,13 @@ class _RewardsViewState extends State<_RewardsView> {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text('Max intensity', style: TextStyle(color: _muted)),
+                    const Text(
+                      'Max intensity',
+                      style: TextStyle(color: _muted),
+                    ),
                     _GlassDropdown<int>(
                       value: data.rewardMaxIntensity,
-                      items: {
-                        for (var n = 1; n <= 5; n++) n: 'Rewards ≤ $n',
-                      },
+                      items: {for (var n = 1; n <= 5; n++) n: 'Rewards ≤ $n'},
                       onChanged: (value) => widget.onSave(
                         _readData().copyWith(rewardMaxIntensity: value),
                       ),
@@ -990,10 +998,12 @@ Future<void> _showRewardEditor(
   var intensity = existing?.intensity ?? 2;
   var access = existing?.access ?? _accessAny;
   final reward = kind == _rewardKind;
+  String? titleError;
   final result = await showDialog<RewardItem>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
+        scrollable: true,
         title: Text(
           existing != null
               ? 'Edit ${reward ? 'reward' : 'punishment'}'
@@ -1011,6 +1021,7 @@ Future<void> _showRewardEditor(
                 controller: title,
                 autofocus: true,
                 decoration: InputDecoration(
+                  errorText: titleError,
                   labelText: reward
                       ? 'Reward (e.g. Permission to cum)'
                       : 'Punishment (e.g. Spanking ×20)',
@@ -1027,9 +1038,12 @@ Future<void> _showRewardEditor(
                 ),
               ),
               const SizedBox(height: 10),
-              Row(
+              Wrap(
+                spacing: 12,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Expanded(child: Text('Intensity')),
+                  const Text('Intensity'),
                   _GlassDropdown<int>(
                     value: intensity,
                     items: const {
@@ -1045,9 +1059,12 @@ Future<void> _showRewardEditor(
                 ],
               ),
               const SizedBox(height: 10),
-              Row(
+              Wrap(
+                spacing: 12,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Expanded(child: Text('Chastity')),
+                  const Text('Chastity'),
                   _GlassDropdown<String>(
                     value: access,
                     items: _accessLabels,
@@ -1083,10 +1100,12 @@ Future<void> _showRewardEditor(
           ),
           FilledButton(
             onPressed: () {
-              if (title.text.trim().isEmpty) return;
+              if (title.text.trim().isEmpty) {
+                setDialogState(() => titleError = 'Give it a name.');
+                return;
+              }
               final base =
-                  existing ??
-                  RewardItem(id: _newId(), kind: kind, title: '');
+                  existing ?? RewardItem(id: _newId(), kind: kind, title: '');
               Navigator.pop(
                 dialogContext,
                 base.copyWith(
@@ -1104,9 +1123,6 @@ Future<void> _showRewardEditor(
       ),
     ),
   );
-  title.dispose();
-  description.dispose();
-  minutes.dispose();
   if (result == null) return;
   final current = _readData();
   onSave(
@@ -1133,6 +1149,7 @@ Future<void> _showRewardImport(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
+        scrollable: true,
         title: const Text('Import rewards & punishments'),
         content: SizedBox(
           width: 540,
@@ -1229,7 +1246,7 @@ Future<void> _showRewardImport(
                   '${skipped > 0 ? ' · skipped $skipped' : ''}.',
                 );
               } on FormatException catch (e) {
-                setDialogState(() => error = e.message);
+                setDialogState(() => error = _jsonProblem(e));
               }
             },
             child: const Text('Import'),
@@ -1238,5 +1255,4 @@ Future<void> _showRewardImport(
       ),
     ),
   );
-  controller.dispose();
 }

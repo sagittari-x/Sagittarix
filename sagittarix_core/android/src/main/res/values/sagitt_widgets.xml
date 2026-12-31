@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen widgets, see HomeWidgets.kt. An app can say things its own way
+     by declaring the same name in its own resources. -->
+<resources>
+    <color name="sagitt_widget_ink">#EDEBF5</color>
+    <color name="sagitt_widget_muted">#A7A3B8</color>
+    <color name="sagitt_widget_stop">#FF6B81</color>
+    <color name="sagitt_widget_accent">#AE8DF9</color>
+
+    <string name="sagitt_widget_phrase">Phrase</string>
+    <string name="sagitt_widget_phrase_about">The phrase you live by right now, with another one a tap away.</string>
+    <string name="sagitt_widget_level">Level</string>
+    <string name="sagitt_widget_level_about">Your level, XP and streak.</string>
+    <string name="sagitt_widget_today">Today</string>
+    <string name="sagitt_widget_today_about">What you did today and what still waits.</string>
+    <string name="sagitt_widget_timer">Timer</string>
+    <string name="sagitt_widget_timer_about">Time left in the session or task that is running.</string>
+    <string name="sagitt_widget_stop">STOP</string>
+    <string name="sagitt_widget_stop_about">Stops the toys and tells a paired Dom. Does not end a session.</string>
+    <string name="sagitt_widget_denial">Denial</string>
+    <string name="sagitt_widget_denial_about">Days since you last came, and your record.</string>
+    <string name="sagitt_widget_permission">Permission</string>
+    <string name="sagitt_widget_permission_about">Ask before you finish. The answer is final.</string>
+
+    <!-- Said from 0, 1, 3, 7, 14 and 30 days on. -->
+    <string-array name="sagitt_widget_denial">
+        <item>Zero. Start aching.</item>
+        <item>Barely a warm-up.</item>
+        <item>Needy already?</item>
+        <item>A week. Dripping?</item>
+        <item>Desperate suits you.</item>
+        <item>A month. Good toy.</item>
+    </string-array>
+    <string-array name="sagitt_widget_yes">
+        <item>Come for me. Loud.</item>
+        <item>Finish. You earned it.</item>
+        <item>Come now, before I change my mind.</item>
+    </string-array>
+    <string-array name="sagitt_widget_no">
+        <item>Zip it up.</item>
+        <item>You stay needy.</item>
+        <item>Ache for me instead.</item>
+        <item>Not a drop.</item>
+    </string-array>
+    <string-array name="sagitt_widget_edge">
+        <item>Edge 3 times, then ask again.</item>
+        <item>Edge 5 times, then ask again.</item>
+        <item>Edge until you beg.</item>
+    </string-array>
+    <string-array name="sagitt_widget_ruin">
+        <item>Hands off the second it starts.</item>
+        <item>Let it spill untouched.</item>
+        <item>You get the mess, not the fun.</item>
+    </string-array>
+
+    <style name="SagittWidget">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/sagitt_widget_bg</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">12dp</item>
+    </style>
+    <style name="SagittWidget.Text">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@null</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/sagitt_widget_muted</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+    <style name="SagittWidget.Text.Label">
+        <item name="android:letterSpacing">0.12</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="SagittWidget.Text.Big">
+        <item name="android:textColor">@color/sagitt_widget_accent</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="SagittWidget.Text.Button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:background">@drawable/sagitt_widget_button</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">32dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textColor">@color/sagitt_widget_accent</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="SagittWidget.Bar" parent="@android:style/Widget.Material.ProgressBar.Horizontal">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">6dp</item>
+        <item name="android:max">1000</item>
+        <item name="android:progressDrawable">@drawable/sagitt_widget_bar</item>
+    </style>
+</resources>

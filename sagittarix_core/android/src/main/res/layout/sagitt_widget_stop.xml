@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/SagittWidget"
+    android:contentDescription="@string/sagitt_widget_stop_about"
+    android:gravity="center"
+    android:padding="4dp">
+
+    <TextView
+        android:id="@+id/sagitt_label"
+        style="@style/SagittWidget.Text.Label"
+        android:textColor="@color/sagitt_widget_stop"
+        android:textSize="14sp"
+        android:text="STOP" />
+</LinearLayout>

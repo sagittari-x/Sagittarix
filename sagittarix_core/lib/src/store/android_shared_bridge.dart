@@ -1,6 +1,32 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+/// Android: keeps the screen from switching off while something plays by
+/// itself. Does nothing elsewhere.
+Future<void> keepScreenOn(bool on) async {
+  if (!AndroidSharedBridge.active) return;
+  try {
+    await AndroidSharedBridge._channel.invokeMethod<void>('keepScreenOn', on);
+  } catch (error) {
+    debugPrint('Could not change the screen timeout: $error');
+  }
+}
+
+/// Android: asks for access to the phone's pictures and videos, which a
+/// Library folder needs. True where no permission is needed.
+Future<bool> requestMediaAccess() async {
+  if (!AndroidSharedBridge.active) return true;
+  try {
+    return await AndroidSharedBridge._channel.invokeMethod<bool>(
+          'requestMediaAccess',
+        ) ??
+        false;
+  } catch (error) {
+    debugPrint('Could not ask for media access: $error');
+    return false;
+  }
+}
+
 /// Android: apps can't open each other's database, so each one exports its
 /// shared snapshots through a ContentProvider limited to apps signed with
 /// the same key (`android/src/main/kotlin/com/sagittarix/core`).
@@ -47,8 +73,8 @@ abstract final class AndroidSharedBridge {
 
   /// Shows the app in the launcher as a plain "Notes" entry (or as itself
   /// again). Needs the two launcher aliases in the app's manifest.
-  static Future<void> setNeutralLauncher(bool neutral) => _channel
-      .invokeMethod<void>('setNeutralLauncher', {'neutral': neutral});
+  static Future<void> setNeutralLauncher(bool neutral) =>
+      _channel.invokeMethod<void>('setNeutralLauncher', {'neutral': neutral});
 
   static Future<bool> isNeutralLauncher() async =>
       await _channel.invokeMethod<bool>('isNeutralLauncher') ?? false;

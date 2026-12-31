@@ -91,8 +91,7 @@ class SyncService extends ChangeNotifier {
 
   Iterable<PairedDevice> get pairedDoms => paired.where((d) => d.isDom);
 
-  Iterable<PairedDevice> get pairedSyncDevices =>
-      paired.where((d) => !d.isDom);
+  Iterable<PairedDevice> get pairedSyncDevices => paired.where((d) => !d.isDom);
 
   /// Whether the hub should be running on this device.
   bool get wantsHub =>
@@ -378,9 +377,9 @@ class SyncService extends ChangeNotifier {
         ].where((tag) => text.startsWith('$tag!')).firstOrNull;
         if (tag == null) return;
         try {
-          final json =
-              jsonDecode(text.substring(tag.length + 1))
-                  as Map<String, dynamic>;
+          final json = jsonDecode(
+            text.substring(tag.length + 1),
+          ) as Map<String, dynamic>;
           if (json['id'] == deviceId) return;
           final address = '${datagram.address.address}:${json['port']}';
           found[address] = DiscoveredHub(
@@ -598,7 +597,10 @@ class SyncService extends ChangeNotifier {
   /// Unpairs a device; for a Dom this takes away all their control at once.
   void removePaired(PairedDevice device) {
     paired.remove(device);
-    if (device.isDom && pairedDoms.isEmpty) _keepAlive(false);
+    if (device.isDom && pairedDoms.isEmpty) {
+      _keepAlive(false);
+      domInbox?.domGone();
+    }
     _persist();
     notifyListeners();
   }
@@ -733,10 +735,15 @@ class SyncService extends ChangeNotifier {
           notifyListeners();
           final Map<String, Object?> answer;
           if (path == '/command') {
+            final command = DomCommand.fromJson(
+              Map<String, dynamic>.from(request['command'] as Map),
+            );
+            // Both times are the Dom's, so the clocks need not agree.
+            final waited = DateTime.parse('${request['ts']}')
+                .difference(command.at);
             final result = inbox!.run(
-              DomCommand.fromJson(
-                Map<String, dynamic>.from(request['command'] as Map),
-              ),
+              command,
+              waited: waited.isNegative ? Duration.zero : waited,
             );
             answer = {'result': result.toJson(), 'status': status()};
           } else if (path == '/proof') {
@@ -819,7 +826,9 @@ class SyncService extends ChangeNotifier {
             _applyingRemote = false;
           }
           if (!saved) {
-            await reply(500, {'error': 'The other device could not save the data.'});
+            await reply(500, {
+              'error': 'The other device could not save the data.',
+            });
             return;
           }
           await reply(200, {

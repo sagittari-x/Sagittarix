@@ -298,44 +298,45 @@ class GlassDropdown<T> extends StatelessWidget {
   final bool expanded;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.only(left: 14, right: 6),
-    decoration: BoxDecoration(
-      color: SagittarixColors.glass,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: SagittarixColors.glassBorder),
-    ),
-    child: DropdownButtonHideUnderline(
-      child: DropdownButton<T>(
-        value: items.containsKey(value) ? value : items.keys.first,
-        isExpanded: expanded,
-        dropdownColor: SagittarixColors.menu,
-        borderRadius: BorderRadius.circular(14),
-        icon: const Icon(
-          Icons.expand_more_rounded,
-          color: SagittarixColors.muted,
-        ),
-        style: const TextStyle(
-          color: SagittarixColors.ink,
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-        ),
-        items: [
-          for (final entry in items.entries)
-            DropdownMenuItem(
-              value: entry.key,
-              child: Text(
-                entry.value,
-                overflow: expanded ? TextOverflow.ellipsis : null,
-              ),
-            ),
-        ],
-        onChanged: (next) {
-          if (next != null) onChanged(next);
-        },
+  Widget build(BuildContext context) {
+    final pill = Container(
+      padding: const EdgeInsets.only(left: 14, right: 6),
+      decoration: BoxDecoration(
+        color: SagittarixColors.glass,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: SagittarixColors.glassBorder),
       ),
-    ),
-  );
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          value: items.containsKey(value) ? value : items.keys.first,
+          isExpanded: true,
+          dropdownColor: SagittarixColors.menu,
+          borderRadius: BorderRadius.circular(14),
+          icon: const Icon(
+            Icons.expand_more_rounded,
+            color: SagittarixColors.muted,
+          ),
+          style: const TextStyle(
+            color: SagittarixColors.ink,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+          items: [
+            for (final entry in items.entries)
+              DropdownMenuItem(
+                value: entry.key,
+                child: Text(entry.value, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (next) {
+            if (next != null) onChanged(next);
+          },
+        ),
+      ),
+    );
+    // As wide as its longest entry, but never wider than there is room for.
+    return expanded ? pill : IntrinsicWidth(child: pill);
+  }
 }
 
 class StripePainter extends CustomPainter {

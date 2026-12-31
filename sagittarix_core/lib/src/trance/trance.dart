@@ -444,6 +444,7 @@ class _TranceSessionPageState extends State<TranceSessionPage>
     super.initState();
     if (_s.spiral && sagittarixMotion) _spin.repeat();
     ToySafety.signal.addListener(_safeStop);
+    keepScreenOn(true);
     _openMedia();
     _say();
     var lastMantra = Duration.zero;
@@ -495,6 +496,7 @@ class _TranceSessionPageState extends State<TranceSessionPage>
   }
 
   void _quiet() {
+    keepScreenOn(false);
     _tick?.cancel();
     _spin.stop();
     if (_s.toy) libraryHost.toys.vibrate(0);

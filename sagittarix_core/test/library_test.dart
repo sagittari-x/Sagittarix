@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sagittarix_core/library.dart';
 import 'package:sagittarix_core/toys.dart';
@@ -85,6 +87,39 @@ void main() {
     await tester.pump();
     expect(find.text('Library'), findsWidgets);
     expect(find.text('Add folder'), findsOneWidget);
+  });
+
+  testWidgets('a phone that refuses media access is told why', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    const channel = MethodChannel('sagittarix_core/shared');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final asked = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      asked.add(call.method);
+      return call.method == 'requestMediaAccess' ? false : null;
+    });
+    libraryHost = _Host();
+    final notices = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: LibraryView(
+              data: const LibrarySettings(),
+              onSave: (_) => fail('nothing may be added'),
+              onNotify: notices.add,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Add folder'));
+    await tester.pump();
+    expect(asked, contains('requestMediaAccess'));
+    expect(notices.single, startsWith('No access to photos and videos.'));
+    messenger.setMockMethodCallHandler(channel, null);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('a server that refuses is not added', (tester) async {

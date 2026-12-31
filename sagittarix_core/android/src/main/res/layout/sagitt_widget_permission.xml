@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/SagittWidget">
+
+    <TextView
+        android:id="@+id/sagitt_label"
+        style="@style/SagittWidget.Text.Label"
+        android:text="PERMISSION" />
+
+    <TextView
+        android:id="@+id/sagitt_big"
+        style="@style/SagittWidget.Text.Big"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/sagitt_line"
+        style="@style/SagittWidget.Text"
+        android:maxLines="3"
+        android:textColor="@color/sagitt_widget_ink"
+        android:text="Ask. Nicely." />
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/sagitt_side"
+        style="@style/SagittWidget.Text"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/sagitt_button"
+        style="@style/SagittWidget.Text.Button"
+        android:text="May I cum?" />
+</LinearLayout>

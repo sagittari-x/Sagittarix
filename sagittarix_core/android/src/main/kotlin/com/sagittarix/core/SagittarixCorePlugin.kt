@@ -36,13 +36,47 @@ class SagittarixCorePlugin :
     private val main = Handler(Looper.getMainLooper())
     private var activity: Activity? = null
     private var lifecycle: Application.ActivityLifecycleCallbacks? = null
+    private var mediaRequest: MethodChannel.Result? = null
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         hideFromRecents(binding.activity)
+        binding.addRequestPermissionsResultListener { code, _, _ ->
+            if (code != MEDIA_REQUEST) return@addRequestPermissionsResultListener false
+            answerMediaRequest()
+            true
+        }
     }
 
-    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-        hideFromRecents(binding.activity)
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) =
+        onAttachedToActivity(binding)
+
+    private val mediaPermissions =
+        if (Build.VERSION.SDK_INT >= 33) {
+            arrayOf(
+                "android.permission.READ_MEDIA_IMAGES",
+                "android.permission.READ_MEDIA_VIDEO",
+            )
+        } else {
+            arrayOf("android.permission.READ_EXTERNAL_STORAGE")
+        }
+
+    private fun mediaAllowed() = mediaPermissions.all {
+        context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun requestMediaAccess(result: MethodChannel.Result) {
+        val target = activity
+        if (mediaAllowed() || target == null || mediaRequest != null) {
+            result.success(mediaAllowed())
+            return
+        }
+        mediaRequest = result
+        target.requestPermissions(mediaPermissions, MEDIA_REQUEST)
+    }
+
+    private fun answerMediaRequest() {
+        mediaRequest?.success(mediaAllowed())
+        mediaRequest = null
     }
 
     override fun onDetachedFromActivityForConfigChanges() = release()
@@ -83,6 +117,7 @@ class SagittarixCorePlugin :
         }
         activity = null
         lifecycle = null
+        answerMediaRequest()
     }
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -98,6 +133,18 @@ class SagittarixCorePlugin :
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method == "keepScreenOn") {
+            val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            activity?.window?.let {
+                if (call.arguments == true) it.addFlags(flag) else it.clearFlags(flag)
+            }
+            result.success(null)
+            return
+        }
+        if (call.method == "requestMediaAccess") {
+            requestMediaAccess(result)
+            return
+        }
         val work: () -> Any? = when (call.method) {
             "publish" -> {
                 {
@@ -239,6 +286,7 @@ class SagittarixCorePlugin :
     }
 
     private companion object {
+        const val MEDIA_REQUEST = 47133
         const val DEFAULT_LAUNCHER = "com.sagittarix.core.DefaultLauncher"
         const val NEUTRAL_LAUNCHER = "com.sagittarix.core.NeutralLauncher"
     }

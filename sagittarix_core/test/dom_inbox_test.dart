@@ -341,8 +341,24 @@ void main() {
     );
     expect(result.ok, isTrue);
     expect(status.queue.map((t) => t.id), ['b', 'a']);
+    // Given an hour ago, before the safeword that just happened.
+    inbox.safetyAlert('Safeword used', callOff: true);
+    final (late, _) = await DomLink.command(
+      link,
+      'dom',
+      DomCommand(
+        id: 'late',
+        type: DomCommandType.assignTask,
+        at: DateTime.now().subtract(const Duration(hours: 1)),
+        args: const {'task_id': 'a'},
+      ),
+    );
+    expect(late.ok, isFalse);
+    expect(sub.current, '');
     expect(await DomLink.proof(link, 'dom', 'pic'), [1, 2, 3]);
     expect(await DomLink.proof(link, 'dom', 'gone'), isNull);
+    hub.removePaired(hub.pairedDoms.single);
+    expect(inbox.queue, isEmpty);
   });
 
   test('standing rules bite on their own', () {
@@ -640,5 +656,90 @@ void main() {
     expect(inbox.owedTrances, isEmpty);
     expect(inbox.log.first.text, 'Trance 1 h · mantra 95%');
     expect(DomCommandType.trance.canBePlanned, isTrue);
+  });
+
+  test('an order given before the safeword does not run after it', () {
+    var now = DateTime(2026, 11, 23, 20);
+    final sub = _FakeSub()..hasSession = false;
+    final inbox = DomInbox(clock: () => now)..actions = sub;
+    inbox.safetyAlert('Safeword used', callOff: true);
+    now = now.add(const Duration(minutes: 5));
+    final lock = _cmd('l', DomCommandType.startSession, {
+      'minutes': 540,
+      'mode': 'Cage',
+    });
+    // Given six minutes ago, stuck in the Dom's outbox until now.
+    final late = inbox.run(lock, waited: const Duration(minutes: 6));
+    expect(late.ok, isFalse);
+    expect(sub.hasSession, isFalse);
+    expect(sub.told, isEmpty);
+    // Stopping, comforting and letting out are never refused for that.
+    expect(
+      inbox
+          .run(
+            _cmd('m', DomCommandType.message, {'text': 'Are you all right?'}),
+            waited: const Duration(minutes: 6),
+          )
+          .ok,
+      isTrue,
+    );
+    expect(
+      inbox
+          .run(
+            _cmd('t', DomCommandType.toyStop),
+            waited: const Duration(minutes: 6),
+          )
+          .ok,
+      isTrue,
+    );
+    // An order given after the safeword runs.
+    final fresh = _cmd('n', DomCommandType.startSession, {
+      'minutes': 60,
+      'mode': 'Cage',
+    });
+    expect(inbox.run(fresh, waited: const Duration(minutes: 1)).ok, isTrue);
+    expect(sub.hasSession, isTrue);
+  });
+
+  test('a safeword stays in what the Dom sees, however much happens', () {
+    var now = DateTime(2026, 11, 23, 20);
+    final inbox = DomInbox(clock: () => now)..actions = _FakeSub();
+    inbox.safetyAlert('Safeword used');
+    for (var i = 0; i < 30; i++) {
+      now = now.add(const Duration(seconds: 1));
+      inbox.run(_cmd('m$i', DomCommandType.message, {'text': 'Hey $i'}));
+    }
+    final recent = inbox.mergedRecent(const []);
+    expect(recent, hasLength(15));
+    expect(recent.last.text, 'Safeword used');
+  });
+
+  test('taking control back leaves nothing of the Dom behind', () {
+    final inbox = DomInbox()..actions = _FakeSub();
+    inbox.run(
+      _cmd('q', DomCommandType.setQueue, {
+        'task_ids': ['a', 'b'],
+      }),
+    );
+    inbox.run(
+      _cmd('r', DomCommandType.setRules, {
+        'rules': [
+          const DomRule(
+            id: 'r',
+            trigger: DomRuleTrigger.skipped,
+            minutes: 60,
+          ).toJson(),
+        ],
+      }),
+    );
+    inbox.run(_cmd('c', DomCommandType.setCheckIn, {'hours': 2}));
+    inbox.run(_cmd('p', DomCommandType.demandPhoto, {'what': 'You'}));
+    expect(inbox.needsWatch, isTrue);
+    inbox.domGone();
+    expect(inbox.queue, isEmpty);
+    expect(inbox.rules, isEmpty);
+    expect(inbox.needsWatch, isFalse);
+    expect(inbox.owedPhotos, isEmpty);
+    expect(inbox.log, isNotEmpty);
   });
 }

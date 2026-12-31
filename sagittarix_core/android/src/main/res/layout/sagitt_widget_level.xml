@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/SagittWidget">
+
+    <TextView
+        android:id="@+id/sagitt_label"
+        style="@style/SagittWidget.Text.Label"
+        android:text="LEVEL" />
+
+    <TextView
+        android:id="@+id/sagitt_big"
+        style="@style/SagittWidget.Text.Big"
+        android:text="Lv 7" />
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <ProgressBar
+        android:id="@+id/sagitt_bar"
+        style="@style/SagittWidget.Bar"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp"
+        android:progress="600" />
+
+    <TextView
+        android:id="@+id/sagitt_line"
+        style="@style/SagittWidget.Text"
+        android:text="2100 / 3500 XP" />
+
+    <TextView
+        android:id="@+id/sagitt_side"
+        style="@style/SagittWidget.Text"
+        android:textColor="@color/sagitt_widget_ink"
+        android:textStyle="bold"
+        android:text="5-day streak" />
+</LinearLayout>

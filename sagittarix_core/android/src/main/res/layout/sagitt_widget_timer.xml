@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/SagittWidget"
+    android:gravity="center_vertical">
+
+    <TextView
+        android:id="@+id/sagitt_label"
+        style="@style/SagittWidget.Text.Label"
+        android:text="TIMER" />
+
+    <Chronometer
+        android:id="@+id/sagitt_clock"
+        style="@style/SagittWidget.Text.Big"
+        android:textSize="22sp"
+        android:text="24:59" />
+
+    <TextView
+        android:id="@+id/sagitt_line"
+        style="@style/SagittWidget.Text"
+        android:visibility="gone"
+        android:textColor="@color/sagitt_widget_ink" />
+</LinearLayout>

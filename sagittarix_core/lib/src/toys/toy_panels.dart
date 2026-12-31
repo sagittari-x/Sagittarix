@@ -139,6 +139,7 @@ class _LovenseToyCardState extends State<_LovenseToyCard> {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Toy name'),
         content: TextField(
           controller: controller,
@@ -159,7 +160,6 @@ class _LovenseToyCardState extends State<_LovenseToyCard> {
         ],
       ),
     );
-    controller.dispose();
     if (name != null) widget.onChanged(toy.prefs.copyWith(name: name));
   }
 
@@ -555,6 +555,7 @@ class _ToyPatternEditorState extends State<_ToyPatternEditor> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: Text(widget.existing == null ? 'New pattern' : 'Edit pattern'),
     content: SizedBox(
       width: 460,

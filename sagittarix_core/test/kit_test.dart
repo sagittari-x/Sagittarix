@@ -90,4 +90,34 @@ void main() {
     await tester.pump();
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
+
+  testWidgets('a dropdown hugs its text and shortens it when narrow', (
+    tester,
+  ) async {
+    Future<double> width(double room) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: room,
+                child: Align(
+                  child: GlassDropdown<int>(
+                    value: 1,
+                    items: const {1: 'A fairly long category name'},
+                    onChanged: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      return tester.getSize(find.byType(GlassDropdown<int>)).width;
+    }
+
+    expect(await width(160), lessThanOrEqualTo(160));
+    expect(await width(780), lessThan(700));
+  });
 }

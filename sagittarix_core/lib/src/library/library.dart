@@ -565,7 +565,18 @@ class _LibraryViewState extends State<LibraryView> {
     }
   }
 
+  /// False, with a notice, when Android will not show us the files.
+  Future<bool> _mediaAllowed() async {
+    if (await requestMediaAccess()) return true;
+    widget.onNotify(
+      'No access to photos and videos. Allow all of them in the system '
+      'settings, then try again.',
+    );
+    return false;
+  }
+
   Future<void> _addFolder() async {
+    if (!await _mediaAllowed()) return;
     try {
       // ignore: deprecated_member_use
       final path = await FilePicker.getDirectoryPath(
@@ -750,7 +761,14 @@ class _LibraryViewState extends State<LibraryView> {
                     )
                   else if (data.libraryFolders.isNotEmpty)
                     TextButton(
-                      onPressed: () => _scan(rescan: true),
+                      onPressed: () async {
+                        if (data.libraryFolders.any(
+                          (entry) => _sourceFor(entry) is _FolderSource,
+                        )) {
+                          await _mediaAllowed();
+                        }
+                        await _scan(rescan: true);
+                      },
                       child: const Text('Rescan'),
                     ),
                   const SizedBox(width: 8),
@@ -1106,6 +1124,7 @@ class _AddServerDialogState extends State<_AddServerDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: const Text('Add a server'),
     content: SizedBox(
       width: 440,

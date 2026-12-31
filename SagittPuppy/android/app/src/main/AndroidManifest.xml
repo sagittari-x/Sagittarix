@@ -6,6 +6,11 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- Sync with the computer over the local network (payload is encrypted). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Library folders: the videos and pictures already on the phone. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32"/>
     <application
         android:allowBackup="false"
         android:label="sagitt.puppy"
@@ -77,6 +82,91 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/good_boy_widget_info" />
         </receiver>
+        <!-- Widgets of sagittarix_core (HomeWidgets.kt). -->
+        <receiver
+            android:name="com.sagittarix.core.PhraseWidget"
+            android:exported="false"
+            android:label="@string/sagitt_widget_phrase">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sagitt_widget_phrase" />
+        </receiver>
+        <receiver
+            android:name="com.sagittarix.core.LevelWidget"
+            android:exported="false"
+            android:label="@string/sagitt_widget_level">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sagitt_widget_level" />
+        </receiver>
+        <receiver
+            android:name="com.sagittarix.core.TodayWidget"
+            android:exported="false"
+            android:label="@string/sagitt_widget_today">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sagitt_widget_today" />
+        </receiver>
+        <receiver
+            android:name="com.sagittarix.core.TimerWidget"
+            android:exported="false"
+            android:label="@string/sagitt_widget_timer">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sagitt_widget_timer" />
+        </receiver>
+        <receiver
+            android:name="com.sagittarix.core.StopWidget"
+            android:exported="false"
+            android:label="@string/sagitt_widget_stop">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sagitt_widget_stop" />
+        </receiver>
+        <receiver
+            android:name="com.sagittarix.core.DenialWidget"
+            android:exported="false"
+            android:label="@string/sagitt_widget_denial">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sagitt_widget_denial" />
+        </receiver>
+        <receiver
+            android:name="com.sagittarix.core.PermissionWidget"
+            android:exported="false"
+            android:label="@string/sagitt_widget_permission">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sagitt_widget_permission" />
+        </receiver>
+        <activity
+            android:name="com.sagittarix.core.WidgetTapActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

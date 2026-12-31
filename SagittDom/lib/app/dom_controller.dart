@@ -22,7 +22,7 @@ enum Section {
   overview('Your sub', 'Overview'),
   session('Lock & keys', 'Lock & keys'),
   orders('Orders', 'Orders'),
-  discipline('Rewards & punishments', 'Discipline'),
+  discipline('Discipline', 'Discipline'),
   toy('Toy control', 'Toy'),
   suggestions('Suggestions', 'Suggestions'),
   rituals('Rituals & plans', 'Rituals'),

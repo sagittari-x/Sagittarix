@@ -239,6 +239,7 @@ class _RitualsCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Container(
+                width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: SagittarixColors.glass,
@@ -248,14 +249,32 @@ class _RitualsCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      ritual.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            ritual.name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Edit',
+                          onPressed: () => _editRitual(context, ritual),
+                          icon: const Icon(Icons.edit_rounded, size: 20),
+                        ),
+                        IconButton(
+                          tooltip: 'Delete',
+                          onPressed: () => _deleteRitual(context, ritual),
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 20,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
                     for (final step in ritual.steps)
                       Text(
                         '· ${step.label}',
@@ -293,14 +312,6 @@ class _RitualsCard extends StatelessWidget {
                                 },
                           icon: const Icon(Icons.schedule_rounded),
                           label: const Text('Plan'),
-                        ),
-                        TextButton(
-                          onPressed: () => _editRitual(context, ritual),
-                          child: const Text('Edit'),
-                        ),
-                        TextButton(
-                          onPressed: () => _deleteRitual(context, ritual),
-                          child: const Text('Delete'),
                         ),
                       ],
                     ),

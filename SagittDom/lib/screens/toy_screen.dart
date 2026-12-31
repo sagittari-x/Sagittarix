@@ -46,6 +46,7 @@ class ToyScreen extends StatelessWidget {
                 ),
                 Center(
                   child: Pulse(
+                    radius: 70,
                     child: Container(
                       width: 140,
                       height: 140,

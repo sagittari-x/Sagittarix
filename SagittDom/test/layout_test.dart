@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sagitt_dom/app/dom_controller.dart';
 import 'package:sagitt_dom/main.dart';
 import 'package:sagitt_dom/screens/session_screen.dart';
+import 'package:sagittarix_core/sagittarix_core.dart' show SagittarixColors;
 
 const _phone = Size(411, 914);
 const _landscape = Size(914, 411);
@@ -140,9 +141,10 @@ void main() {
     final dom = await _open(tester, const Size(1280, 900));
     await _go(tester, dom, Section.rituals);
     final count = dom.rituals.length;
-    await tester.ensureVisible(find.text('Delete').first);
+    final delete = find.byTooltip('Delete').first;
+    await tester.ensureVisible(delete);
     await tester.pump();
-    await tester.tap(find.text('Delete').first);
+    await tester.tap(delete);
     await _settle(tester);
     expect(dom.rituals, hasLength(count));
     await tester.tap(find.text('Keep it'));
@@ -169,5 +171,35 @@ void main() {
     final end = DateTime(2026, 6, 1, 20, 48, 31);
     expect(minutesToRelease(end, DateTime(2026, 6, 2, 20, 48), now), 24 * 60);
     expect(minutesToRelease(end, DateTime(2026, 6, 1, 9), now), isNull);
+  });
+
+  testWidgets('ritual cards are all as wide as the panel', (tester) async {
+    final dom = await _open(tester, const Size(1000, 1400));
+    await _go(tester, dom, Section.rituals);
+    final widths = {
+      for (final ritual in dom.rituals)
+        tester
+            .getSize(
+              find
+                  .ancestor(
+                    of: find.text(ritual.name, skipOffstage: false),
+                    matching: find.byType(Container, skipOffstage: false),
+                  )
+                  .first,
+            )
+            .width,
+    };
+    expect(dom.rituals.length, greaterThan(1));
+    expect(widths, hasLength(1));
+  });
+
+  testWidgets('the calendar and the clock use the dialog colour', (
+    tester,
+  ) async {
+    final dom = await _open(tester, const Size(427, 924));
+    await _go(tester, dom, Section.session);
+    final theme = Theme.of(tester.element(find.byType(SessionScreen)));
+    expect(theme.datePickerTheme.backgroundColor, SagittarixColors.dialog);
+    expect(theme.timePickerTheme.backgroundColor, SagittarixColors.dialog);
   });
 }
